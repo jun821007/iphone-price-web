@@ -17,6 +17,9 @@
     { id: "xiaomi", label: "小米／紅米／POCO", match: (r) => (r.brand === "xiaomi" || r.brand === "poco") && r.category === "phone" },
     { id: "other", label: "其他安卓", match: (r) => !["apple", "samsung", "oppo", "vivo", "xiaomi", "poco"].includes(r.brand) && r.category === "phone" },
     { id: "tablet", label: "平板", match: (r) => r.category === "tablet" },
+    { id: "senior", label: "老人機", match: (r) => r.category === "senior" },
+    { id: "tvbox", label: "電視盒", match: (r) => r.category === "tvbox" },
+    { id: "mac", label: "Mac／筆電", match: (r) => r.category === "mac" },
   ];
 
   const MAX_MODELS_PER_PAGE = 40;
@@ -228,7 +231,7 @@
         const st = lineStats(line);
         const specParts = [];
         if (line.storage) specParts.push(escapeHtml(line.storage.replace(/(\d+)T$/, "$1T").replace(/^(\d+)$/, "$1G")));
-        if (line.variant) specParts.push(line.variant === "wifi" ? "Wi-Fi" : "行動網路");
+        if (line.variant) specParts.push(line.variant === "wifi" ? "Wi-Fi" : line.variant === "cellular" ? "行動網路" : escapeHtml(line.variant));
         let spec = `<td class="ws-spec">${specParts.join(" ") || "—"}`;
         if (line.color) spec += ` <small>${escapeHtml(line.color)}</small>`;
         else {
