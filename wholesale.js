@@ -279,7 +279,7 @@
         const specParts = [];
         if (line.storage) specParts.push(escapeHtml(line.storage.replace(/^(\d+)$/, "$1G")));
         if (line.variant) specParts.push(variantText(line.variant));
-        let spec = `<td class="ws-spec">${specParts.join(" ") || "—"}`;
+        let spec = `<td class="ws-spec"><span class="ws-mname">${escapeHtml(v.model.label)}</span><span class="ws-specmain">${specParts.join(" ") || "—"}</span>`;
         if (line.color) spec += ` <small>${escapeHtml(line.color)}</small>`;
         else {
           const ct = SOURCES.map((s) => line.prices[s.id] && line.prices[s.id].colorText).find(Boolean);
