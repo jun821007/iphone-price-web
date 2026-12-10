@@ -20,6 +20,8 @@
     { id: "tablet", label: "平板", match: (r) => r.category === "tablet" },
     { id: "senior", label: "老人機", match: (r) => r.category === "senior" },
     { id: "tvbox", label: "電視盒", match: (r) => r.category === "tvbox" },
+    { id: "game", label: "遊戲機", match: (r) => r.category === "game" },
+    { id: "appliance", label: "家電／3C", match: (r) => r.category === "appliance" },
     { id: "mac", label: "Mac／筆電", match: (r) => r.category === "mac" },
     { id: "watch", label: "智慧手錶", match: (r) => r.category === "watch" },
     { id: "audio", label: "耳機", match: (r) => r.category === "audio" },
