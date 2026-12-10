@@ -15,7 +15,6 @@
     { id: "oppo", label: "OPPO", match: (r) => r.brand === "oppo" && r.category === "phone" },
     { id: "vivo", label: "vivo", match: (r) => r.brand === "vivo" && r.category === "phone" },
     { id: "xiaomi", label: "小米／紅米／POCO", match: (r) => (r.brand === "xiaomi" || r.brand === "poco") && r.category === "phone" },
-    { id: "other", label: "其他安卓", match: (r) => !["apple", "samsung", "oppo", "vivo", "xiaomi", "poco"].includes(r.brand) && r.category === "phone" },
     { id: "tablet", label: "平板", match: (r) => r.category === "tablet" },
     { id: "senior", label: "老人機", match: (r) => r.category === "senior" },
     { id: "tvbox", label: "電視盒", match: (r) => r.category === "tvbox" },
@@ -24,6 +23,39 @@
     { id: "audio", label: "耳機", match: (r) => r.category === "audio" },
     { id: "accessory", label: "配件", match: (r) => r.category === "accessory" },
   ];
+
+  // 安卓各廠牌各自一個頁籤（有資料才顯示）；沒列在這裡的歸「其他品牌」
+  const BRAND_TABS = [
+    ["honor", "HONOR"],
+    ["google", "Google Pixel"],
+    ["sony", "Sony"],
+    ["motorola", "Motorola"],
+    ["nothing", "Nothing"],
+    ["huawei", "華為"],
+    ["sharp", "SHARP"],
+    ["htc", "HTC"],
+    ["asus", "ASUS"],
+    ["realme", "realme"],
+  ];
+  const MAIN_PHONE_BRANDS = ["apple", "samsung", "oppo", "vivo", "xiaomi", "poco"];
+
+  function getTabs() {
+    const phoneBrands = new Set(allRows.filter((r) => r.category === "phone").map((r) => r.brand));
+    const brandTabs = BRAND_TABS.filter(([b]) => phoneBrands.has(b)).map(([b, label]) => ({
+      id: "brand-" + b,
+      label,
+      match: (r) => r.category === "phone" && r.brand === b,
+    }));
+    const known = new Set([...MAIN_PHONE_BRANDS, ...BRAND_TABS.map(([b]) => b)]);
+    const leftovers = [...phoneBrands].filter((b) => !known.has(b));
+    if (leftovers.length) {
+      brandTabs.push({ id: "brand-other", label: "其他品牌", match: (r) => r.category === "phone" && leftovers.includes(r.brand) });
+    }
+    const out = [...TABS];
+    const at = out.findIndex((t) => t.id === "xiaomi") + 1;
+    out.splice(at, 0, ...brandTabs);
+    return out;
+  }
 
   const MAX_MODELS_PER_PAGE = 40;
 
@@ -173,8 +205,8 @@
     }).join("");
   }
 
-  function renderTabs(counts) {
-    $("wsTabs").innerHTML = TABS.map(
+  function renderTabs(tabs, counts) {
+    $("wsTabs").innerHTML = tabs.map(
       (t) =>
         `<button type="button" class="ws-tab" role="tab" data-tab="${t.id}" aria-selected="${t.id === activeTab}">${t.label}<small>${counts[t.id] || 0}</small></button>`
     ).join("");
@@ -194,10 +226,11 @@
 
     // 每個分頁的型號數（顯示在分頁按鈕上）
     const counts = {};
-    for (const t of TABS) counts[t.id] = new Set(allRows.filter(t.match).map((r) => r.model_key)).size;
-    renderTabs(counts);
+    const tabs = getTabs();
+    for (const t of tabs) counts[t.id] = new Set(allRows.filter(t.match).map((r) => r.model_key)).size;
+    renderTabs(tabs, counts);
 
-    const tab = TABS.find((t) => t.id === activeTab) || TABS[0];
+    const tab = tabs.find((t) => t.id === activeTab) || tabs[0];
     const pool = searching ? allRows : allRows.filter(tab.match);
     const models = buildModels(pool);
 
