@@ -6,7 +6,7 @@
     { id: "newway", name: "新瑞" },
     { id: "lianhe", name: "聯禾" },
     { id: "xin", name: "永盛" },
-    { id: "paopao", name: "跑跑跑" },
+    { id: "paopao", name: "有隻手機" },
   ];
 
   const TABS = [
@@ -75,8 +75,9 @@
     if (tab === "iphone") {
       const ra = iphoneRank(a.label);
       const rb = iphoneRank(b.label);
-      if (ra.gen !== rb.gen) return rb.gen - ra.gen;
-      return ra.sub - rb.sub;
+      // 由舊到新；同一代內由高階（Pro Max）到入門
+      if (ra.gen !== rb.gen) return ra.gen - rb.gen;
+      return rb.sub - ra.sub;
     }
     return a.label.localeCompare(b.label, "zh-Hant", { numeric: true, sensitivity: "base" });
   }
