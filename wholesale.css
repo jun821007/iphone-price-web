@@ -1,5 +1,7 @@
 .ws-page { max-width: 1180px; }
 .ws-toolbar { position: sticky; top: 0; z-index: 20; }
+.ws-legend-wrap summary { cursor: pointer; font-size: 13px; color: #4a5878; margin-top: 8px; }
+.ws-legend-wrap .ws-legend { margin: 6px 0 0; }
 .ws-sources { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 10px; }
 .ws-src {
   font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #eef1f8; color: #2b3a5c; white-space: nowrap;
@@ -43,3 +45,52 @@
 .ws-table tr:last-child td { border-bottom: 0; }
 .ws-empty { padding: 30px; text-align: center; }
 .ws-more { display: block; margin: 8px auto 24px; }
+
+.ws-top { display: none; }
+
+/* ---------- 手機版 ---------- */
+@media (max-width: 720px) {
+  .ws-page { padding-left: 8px; padding-right: 8px; }
+  .ws-toolbar { position: static; padding: 10px; }
+  .ws-sources { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; }
+  .ws-sources::-webkit-scrollbar { display: none; }
+  .ws-src { flex: 0 0 auto; }
+  .ws-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; margin: 0 -10px 8px; padding-left: 10px; padding-right: 10px; scrollbar-width: none; }
+  .ws-tabs::-webkit-scrollbar { display: none; }
+  .ws-tab { flex: 0 0 auto; min-height: 38px; padding: 6px 14px; }
+  .ws-filter-row { gap: 6px 14px; }
+  .ws-filter-row .chart-model-search { flex: 1 1 100%; min-width: 0; font-size: 16px; min-height: 42px; }
+  .ws-filter-row .used-toggle { font-size: 14px; }
+  .ws-model { margin-bottom: 10px; border-radius: 12px; }
+  .ws-model > header { padding: 9px 12px; position: sticky; top: 0; z-index: 2; }
+  .ws-model h2 { font-size: 16px; }
+  .ws-scroll { overflow: visible; }
+
+  /* 每一列變成一張小卡：規格在上，有報價的盤商並排顯示，沒報價的藏起來 */
+  .ws-table { display: block; min-width: 0; font-size: 15px; }
+  .ws-table thead { display: none; }
+  .ws-table tbody { display: block; }
+  .ws-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 10px 11px; border-bottom: 1px solid #edf0f6; }
+  .ws-table tr:last-child { border-bottom: 0; }
+  .ws-table td { display: block; padding: 6px 8px; border: 0; text-align: left; border-radius: 8px; background: #f5f7fc; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ws-table td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 500; color: #6b7894; margin-bottom: 1px; }
+  .ws-table td:first-child { grid-column: 1 / -1; position: static; background: none; padding: 0 0 2px; font-size: 15px; white-space: normal; }
+  .ws-table td:first-child::before { content: none; }
+  .ws-table td.ws-none { display: none; }
+  .ws-table td.ws-low { background: #d9f4e1; }
+  .ws-table td.ws-low::before { color: #14612c; }
+  .ws-table td.ws-high { background: #fdf0ef; }
+  .ws-table td.ws-diff { background: none; padding: 6px 2px; align-self: end; }
+  .ws-table td.ws-diff::before { display: inline; margin-right: 4px; }
+  .ws-table td.ws-spec small { margin-left: 6px; }
+}
+@media (max-width: 720px) {
+  .ws-top:not([hidden]) {
+    display: block; position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30;
+    border: 0; border-radius: 999px; padding: 11px 16px; font-size: 14px; font-weight: 600;
+    background: #1a2744; color: #fff; box-shadow: 0 4px 14px rgba(26, 39, 68, .35);
+  }
+}
+@media (max-width: 380px) {
+  .ws-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

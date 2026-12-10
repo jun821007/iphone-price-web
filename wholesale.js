@@ -288,17 +288,17 @@
         spec += "</td>";
         const cells = SOURCES.map((s) => {
           const p = line.prices[s.id];
-          if (!p) return `<td class="ws-none">—</td>`;
+          if (!p) return `<td class="ws-none" data-label="${s.name}">—</td>`;
           let cls = "";
           if (st.count >= 2 && p.price === st.min) cls = "ws-low";
           else if (st.count >= 2 && p.price === st.max && st.max !== st.min) cls = "ws-high";
-          return `<td class="${cls}" title="${p.incl ? "含稅 " + money(p.incl) : ""}">${money(p.price)}</td>`;
+          return `<td class="${cls}" data-label="${s.name}" title="${p.incl ? "含稅 " + money(p.incl) : ""}">${money(p.price)}</td>`;
         }).join("");
         const diff = st.count >= 2 ? st.max - st.min : null;
         const diffCell =
           diff == null
-            ? `<td class="ws-diff">—</td>`
-            : `<td class="ws-diff${diff >= 500 ? " ws-big" : ""}">${diff ? money(diff) : "同價"}</td>`;
+            ? `<td class="ws-diff ws-none" data-label="價差">—</td>`
+            : `<td class="ws-diff${diff >= 500 ? " ws-big" : ""}" data-label="價差">${diff ? money(diff) : "同價"}</td>`;
         return `<tr>${spec}${cells}${diffCell}</tr>`;
       })
       .join("");
@@ -359,6 +359,14 @@
     }
   }
 
+  function bindTop() {
+    const btn = $("wsTop");
+    if (!btn) return;
+    window.addEventListener("scroll", () => { btn.hidden = window.scrollY < 500; }, { passive: true });
+    btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  }
+
   bind();
+  bindTop();
   load();
 })();

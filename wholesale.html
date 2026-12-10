@@ -10,7 +10,7 @@
   <title>盤商比價 · 報價查詢</title>
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="stylesheet" href="styles.css?v=29" />
-  <link rel="stylesheet" href="wholesale.css?v=1" />
+  <link rel="stylesheet" href="wholesale.css?v=3" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="auth-gate.js?v=8"></script>
@@ -38,16 +38,20 @@
         <label class="used-toggle"><input type="checkbox" id="wsMulti" /> 只看 2 家以上都有報價的</label>
         <label class="used-toggle"><input type="checkbox" id="wsDiff" /> 只看價差 ≥ $300 的</label>
       </div>
-      <p class="muted ws-legend">
-        價格皆為各家報價單上的<strong>未稅現金價</strong>。<span class="ws-low-sample">綠底</span>＝該列最低價，「價差」＝最高與最低差多少。
-        iPhone 依顏色分列；安卓／平板以型號＋容量（RAM+ROM）比較。資料每日自動更新。
-      </p>
+      <details class="ws-legend-wrap">
+        <summary>說明</summary>
+        <p class="muted ws-legend">
+          價格皆為各家報價單上的<strong>未稅現金價</strong>。<span class="ws-low-sample">綠底</span>＝該列最低價，「價差」＝最高與最低差多少。
+          iPhone 依顏色分列；安卓／平板以型號＋容量（RAM+ROM）比較。資料每日 12:00、15:00 自動更新。
+        </p>
+      </details>
       <p id="wsStatus" class="muted used-status" aria-live="polite">載入中…</p>
     </section>
 
     <section id="wsList" class="ws-list"></section>
   </div>
 
-  <script src="wholesale.js?v=7"></script>
+  <button type="button" id="wsTop" class="ws-top" aria-label="回到頁首／切換分類" hidden>↑ 分類</button>
+  <script src="wholesale.js?v=9"></script>
 </body>
 </html>
