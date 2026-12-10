@@ -62,6 +62,9 @@
   }
 
   const MAX_MODELS_PER_PAGE = 40;
+  const opened = new Set(); // 手機版：使用者點開的型號
+  const isMobile = () => window.matchMedia("(max-width: 720px)").matches;
+  let lastKeys = [];
 
   let supabaseClient = null;
   let allRows = [];
@@ -255,12 +258,14 @@
 
     const total = view.length;
     const shown = view.slice(0, shownModels);
+    lastKeys = view.map((v) => v.model.key);
+    const autoOpen = !isMobile() || searching;
     const list = $("wsList");
     if (!total) {
       list.innerHTML = `<div class="card ws-empty muted">沒有符合的商品。可以取消「只看 2 家以上」或清掉搜尋字再看看。</div>`;
     } else {
       list.innerHTML =
-        shown.map(renderModel).join("") +
+        shown.map((v) => renderModel(v, autoOpen || opened.has(v.model.key))).join("") +
         (total > shown.length
           ? `<button type="button" class="btn-secondary ws-more" id="wsMore">再顯示更多（還有 ${total - shown.length} 款）</button>`
           : "");
@@ -271,7 +276,7 @@
       : `${tab.label}：${total} 款、${lineCount} 列`;
   }
 
-  function renderModel(v) {
+  function renderModel(v, open) {
     const head = `<tr><th>規格</th>${SOURCES.map((s) => `<th>${s.name}</th>`).join("")}<th>價差</th></tr>`;
     const body = v.lines
       .map((line) => {
@@ -302,8 +307,10 @@
         return `<tr>${spec}${cells}${diffCell}</tr>`;
       })
       .join("");
-    return `<article class="card ws-model"><header><h2>${escapeHtml(v.model.label)}</h2><span class="muted">${v.lines.length} 列</span></header>
-      <div class="ws-scroll"><table class="ws-table"><thead>${head}</thead><tbody>${body}</tbody></table></div></article>`;
+    const lows = v.lines.map((l) => lineStats(l).min).filter((n) => n != null);
+    const low = lows.length ? `<span class="ws-range">最低 ${money(Math.min(...lows))} 起</span>` : "";
+    return `<details class="card ws-model" data-key="${escapeHtml(v.model.key)}"${open ? " open" : ""}><summary class="ws-model-head"><h2>${escapeHtml(v.model.label)}</h2><span class="muted ws-head-meta">${low}${v.lines.length} 列</span></summary>
+      <div class="ws-scroll"><table class="ws-table"><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
   }
 
   // ---------- 啟動 ----------
@@ -338,10 +345,27 @@
       render();
     });
     $("wsList").addEventListener("click", (e) => {
+      const sum = e.target.closest("summary.ws-model-head");
+      if (sum) {
+        const d = sum.parentElement;
+        setTimeout(() => {
+          if (d.open) opened.add(d.dataset.key);
+          else opened.delete(d.dataset.key);
+        }, 0);
+        return;
+      }
       if (e.target.id === "wsMore") {
         shownModels += MAX_MODELS_PER_PAGE;
         render();
       }
+    });
+    $("wsExpandAll").addEventListener("click", () => {
+      lastKeys.forEach((k) => opened.add(k));
+      render();
+    });
+    $("wsCollapseAll").addEventListener("click", () => {
+      opened.clear();
+      render();
     });
     let timer = null;
     $("wsSearch").addEventListener("input", () => {

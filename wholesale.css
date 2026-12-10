@@ -23,12 +23,18 @@
 
 .ws-list { margin-top: 12px; }
 .ws-model { margin-bottom: 14px; padding: 0; overflow: hidden; }
-.ws-model > header {
+.ws-model > summary {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   padding: 10px 14px; background: #f4f6fb; border-bottom: 1px solid #e3e8f2;
 }
-.ws-model h2 { margin: 0; font-size: 17px; }
-.ws-model header .muted { font-size: 12px; }
+.ws-model > summary { list-style: none; cursor: pointer; }
+.ws-model > summary::-webkit-details-marker { display: none; }
+.ws-model > summary::before { content: "▸"; color: #6b7894; margin-right: 8px; transition: transform .15s; }
+.ws-model[open] > summary::before { transform: rotate(90deg); }
+.ws-range { color: #14612c; font-weight: 600; margin-right: 8px; }
+.ws-expand-row { display: none; gap: 8px; margin-top: 8px; }
+.ws-model h2 { flex: 1; margin: 0; font-size: 17px; }
+.ws-model .ws-head-meta { font-size: 12px; white-space: nowrap; }
 .ws-scroll { overflow-x: auto; }
 .ws-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
 .ws-table th, .ws-table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid #edf0f6; white-space: nowrap; }
@@ -63,7 +69,8 @@
   .ws-filter-row .chart-model-search { flex: 1 1 100%; min-width: 0; font-size: 16px; min-height: 42px; }
   .ws-filter-row .used-toggle { font-size: 14px; }
   .ws-model { margin-bottom: 10px; border-radius: 12px; }
-  .ws-model > header { padding: 9px 12px; position: sticky; top: 0; z-index: 2; }
+  .ws-model > summary { padding: 12px; min-height: 46px; align-items: center; }
+  .ws-expand-row { display: flex; }
   .ws-model h2 { font-size: 16px; }
   .ws-scroll { overflow: visible; }
 
@@ -86,7 +93,7 @@
   .ws-table td.ws-spec small { margin-left: 6px; }
   .ws-mname { display: inline; color: #1a2744; margin-right: 8px; }
   .ws-mname::after { content: "·"; margin-left: 8px; color: #b7bfd0; font-weight: 400; }
-  .ws-model > header { position: static; }
+  .ws-model > summary { position: static; }
 }
 @media (max-width: 720px) {
   .ws-top:not([hidden]) {

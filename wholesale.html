@@ -10,7 +10,7 @@
   <title>盤商比價 · 報價查詢</title>
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="stylesheet" href="styles.css?v=29" />
-  <link rel="stylesheet" href="wholesale.css?v=4" />
+  <link rel="stylesheet" href="wholesale.css?v=5" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="auth-gate.js?v=8"></script>
@@ -46,12 +46,16 @@
         </p>
       </details>
       <p id="wsStatus" class="muted used-status" aria-live="polite">載入中…</p>
+      <div class="ws-expand-row">
+        <button type="button" id="wsExpandAll" class="btn-secondary btn-sm">全部展開</button>
+        <button type="button" id="wsCollapseAll" class="btn-secondary btn-sm">全部收合</button>
+      </div>
     </section>
 
     <section id="wsList" class="ws-list"></section>
   </div>
 
   <button type="button" id="wsTop" class="ws-top" aria-label="回到頁首／切換分類" hidden>↑ 分類</button>
-  <script src="wholesale.js?v=10"></script>
+  <script src="wholesale.js?v=11"></script>
 </body>
 </html>
