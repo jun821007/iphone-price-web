@@ -1,0 +1,313 @@
+(function () {
+  "use strict";
+
+  const SOURCES = [
+    { id: "yusheng", name: "宇生" },
+    { id: "newway", name: "新瑞" },
+    { id: "lianhe", name: "聯禾" },
+    { id: "xin", name: "永盛" },
+    { id: "paopao", name: "跑跑跑" },
+  ];
+
+  const TABS = [
+    { id: "iphone", label: "iPhone", match: (r) => r.brand === "apple" && r.category === "phone" },
+    { id: "samsung", label: "三星", match: (r) => r.brand === "samsung" && r.category === "phone" },
+    { id: "oppo", label: "OPPO", match: (r) => r.brand === "oppo" && r.category === "phone" },
+    { id: "vivo", label: "vivo", match: (r) => r.brand === "vivo" && r.category === "phone" },
+    { id: "xiaomi", label: "小米／紅米／POCO", match: (r) => (r.brand === "xiaomi" || r.brand === "poco") && r.category === "phone" },
+    { id: "other", label: "其他安卓", match: (r) => !["apple", "samsung", "oppo", "vivo", "xiaomi", "poco"].includes(r.brand) && r.category === "phone" },
+    { id: "tablet", label: "平板", match: (r) => r.category === "tablet" },
+  ];
+
+  const MAX_MODELS_PER_PAGE = 40;
+
+  let supabaseClient = null;
+  let allRows = [];
+  let runLogs = [];
+  let activeTab = "iphone";
+  let shownModels = MAX_MODELS_PER_PAGE;
+
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function initClient() {
+    if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) throw new Error("請設定 config.js");
+    supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
+      auth: { persistSession: false },
+    });
+  }
+
+  async function fetchAll(table, select) {
+    const out = [];
+    const page = 1000;
+    for (let from = 0; ; from += page) {
+      const { data, error } = await supabaseClient.from(table).select(select).range(from, from + page - 1);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < page) break;
+    }
+    return out;
+  }
+
+  // ---------- 排序 ----------
+  function storageRank(storage) {
+    // "8+256" → 256、"1T" → 1024、"256" → 256
+    const s = String(storage || "");
+    const rom = s.includes("+") ? s.split("+")[1] : s;
+    const m = rom.match(/^(\d+)\s*(T|TB)?$/i);
+    if (!m) return 0;
+    const n = Number(m[1]);
+    return m[2] ? n * 1024 : n;
+  }
+
+  function iphoneRank(label) {
+    const m = label.match(/iPhone\s+(\d+)?\s*(e|Pro Max|Pro|\+)?/i);
+    const gen = m && m[1] ? Number(m[1]) : label.includes("Duo") || label.includes("Air") ? 99 : 0;
+    const suffix = (m && m[2]) || "";
+    const order = { e: 0, "": 1, "+": 2, Pro: 3, "Pro Max": 4 };
+    return { gen, sub: order[suffix] != null ? order[suffix] : 5 };
+  }
+
+  function compareModels(tab, a, b) {
+    if (tab === "iphone") {
+      const ra = iphoneRank(a.label);
+      const rb = iphoneRank(b.label);
+      if (ra.gen !== rb.gen) return rb.gen - ra.gen;
+      return ra.sub - rb.sub;
+    }
+    return a.label.localeCompare(b.label, "zh-Hant", { numeric: true, sensitivity: "base" });
+  }
+
+  // ---------- 資料整理 ----------
+  function buildModels(rows) {
+    const models = new Map();
+    for (const r of rows) {
+      let m = models.get(r.model_key);
+      if (!m) {
+        m = { key: r.model_key, label: r.model_label, lines: new Map() };
+        models.set(r.model_key, m);
+      }
+      const lineKey = [r.storage, r.variant, r.color].join("|");
+      let line = m.lines.get(lineKey);
+      if (!line) {
+        line = { storage: r.storage, variant: r.variant, color: r.color, prices: {} };
+        m.lines.set(lineKey, line);
+      }
+      line.prices[r.source] = { price: r.price, incl: r.price_incl_tax, colorText: r.color_text };
+    }
+    return [...models.values()];
+  }
+
+  function lineStats(line) {
+    const vals = SOURCES.map((s) => (line.prices[s.id] ? line.prices[s.id].price : null)).filter((v) => v != null);
+    if (!vals.length) return { count: 0, min: null, max: null };
+    return { count: vals.length, min: Math.min(...vals), max: Math.max(...vals) };
+  }
+
+  function matchesSearch(model, line, terms) {
+    if (!terms.length) return true;
+    const hay = `${model.label} ${line.storage} ${line.variant} ${line.color}`.toLowerCase().replace(/\s+/g, "");
+    return terms.every((t) => hay.includes(t));
+  }
+
+  function parseTerms(q) {
+    return q
+      .toLowerCase()
+      .replace(/pro\s*max/g, "promax")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((t) => t.replace(/g$/, ""));
+  }
+
+  function matchesSearchLoose(model, line, terms) {
+    if (!terms.length) return true;
+    const label = model.label.toLowerCase().replace(/pro max/g, "promax").replace(/\s+/g, "");
+    const hay = `${label}${line.storage}${line.variant}${line.color}`.toLowerCase();
+    return terms.every((t) => hay.includes(t));
+  }
+
+  // ---------- 繪製 ----------
+  function money(n) {
+    return "$" + Number(n).toLocaleString("en-US");
+  }
+
+  function renderSources() {
+    const byId = new Map(runLogs.map((l) => [l.source, l]));
+    const now = Date.now();
+    $("wsSources").innerHTML = SOURCES.map((s) => {
+      const log = byId.get(s.id);
+      if (!log) return `<span class="ws-src ws-src--err"><b>${s.name}</b> 尚無資料</span>`;
+      const checked = log.last_checked_at ? new Date(log.last_checked_at) : null;
+      const hours = checked ? (now - checked.getTime()) / 3600000 : 999;
+      const when = checked
+        ? checked.toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+        : "—";
+      const dateText = String(log.source_date || "").trim().slice(0, 12);
+      let cls = "ws-src";
+      let tail = `${when} 更新`;
+      if (log.status === "error") {
+        cls += " ws-src--err";
+        tail = `抓取失敗（沿用 ${when} 的資料）`;
+      } else if (hours > 30) {
+        cls += " ws-src--stale";
+        tail = `超過 ${Math.floor(hours)} 小時沒更新`;
+      }
+      return `<span class="${cls}" title="${escapeHtml(log.error || "")}"><b>${s.name}</b> ${escapeHtml(dateText ? dateText + "・" : "")}${tail}・${log.row_count || 0} 筆</span>`;
+    }).join("");
+  }
+
+  function renderTabs(counts) {
+    $("wsTabs").innerHTML = TABS.map(
+      (t) =>
+        `<button type="button" class="ws-tab" role="tab" data-tab="${t.id}" aria-selected="${t.id === activeTab}">${t.label}<small>${counts[t.id] || 0}</small></button>`
+    ).join("");
+  }
+
+  function currentFilter() {
+    return {
+      multi: $("wsMulti").checked,
+      diff: $("wsDiff").checked,
+      terms: parseTerms($("wsSearch").value.trim()),
+    };
+  }
+
+  function render() {
+    const f = currentFilter();
+    const searching = f.terms.length > 0;
+
+    // 每個分頁的型號數（顯示在分頁按鈕上）
+    const counts = {};
+    for (const t of TABS) counts[t.id] = new Set(allRows.filter(t.match).map((r) => r.model_key)).size;
+    renderTabs(counts);
+
+    const tab = TABS.find((t) => t.id === activeTab) || TABS[0];
+    const pool = searching ? allRows : allRows.filter(tab.match);
+    const models = buildModels(pool);
+
+    const view = [];
+    for (const m of models) {
+      let lines = [...m.lines.values()].filter((l) => matchesSearchLoose(m, l, f.terms));
+      lines = lines.filter((l) => {
+        const st = lineStats(l);
+        if (f.multi && st.count < 2) return false;
+        if (f.diff && !(st.count >= 2 && st.max - st.min >= 300)) return false;
+        return true;
+      });
+      if (!lines.length) continue;
+      lines.sort((a, b) => storageRank(a.storage) - storageRank(b.storage) || String(a.variant).localeCompare(String(b.variant)) || a.color.localeCompare(b.color, "zh-Hant"));
+      view.push({ model: m, lines });
+    }
+    view.sort((a, b) => compareModels(searching ? "x" : activeTab, a.model, b.model));
+
+    const total = view.length;
+    const shown = view.slice(0, shownModels);
+    const list = $("wsList");
+    if (!total) {
+      list.innerHTML = `<div class="card ws-empty muted">沒有符合的商品。可以取消「只看 2 家以上」或清掉搜尋字再看看。</div>`;
+    } else {
+      list.innerHTML =
+        shown.map(renderModel).join("") +
+        (total > shown.length
+          ? `<button type="button" class="btn-secondary ws-more" id="wsMore">再顯示更多（還有 ${total - shown.length} 款）</button>`
+          : "");
+    }
+    const lineCount = view.reduce((n, v) => n + v.lines.length, 0);
+    $("wsStatus").textContent = searching
+      ? `搜尋結果：${total} 款、${lineCount} 列（跨分類）`
+      : `${tab.label}：${total} 款、${lineCount} 列`;
+  }
+
+  function renderModel(v) {
+    const head = `<tr><th>規格</th>${SOURCES.map((s) => `<th>${s.name}</th>`).join("")}<th>價差</th></tr>`;
+    const body = v.lines
+      .map((line) => {
+        const st = lineStats(line);
+        const specParts = [];
+        if (line.storage) specParts.push(escapeHtml(line.storage.replace(/(\d+)T$/, "$1T").replace(/^(\d+)$/, "$1G")));
+        if (line.variant) specParts.push(line.variant === "wifi" ? "Wi-Fi" : "行動網路");
+        let spec = `<td class="ws-spec">${specParts.join(" ") || "—"}`;
+        if (line.color) spec += ` <small>${escapeHtml(line.color)}</small>`;
+        else {
+          const ct = SOURCES.map((s) => line.prices[s.id] && line.prices[s.id].colorText).find(Boolean);
+          if (ct) spec += ` <small title="各家原始顏色">${escapeHtml(ct)}</small>`;
+        }
+        spec += "</td>";
+        const cells = SOURCES.map((s) => {
+          const p = line.prices[s.id];
+          if (!p) return `<td class="ws-none">—</td>`;
+          let cls = "";
+          if (st.count >= 2 && p.price === st.min) cls = "ws-low";
+          else if (st.count >= 2 && p.price === st.max && st.max !== st.min) cls = "ws-high";
+          return `<td class="${cls}" title="${p.incl ? "含稅 " + money(p.incl) : ""}">${money(p.price)}</td>`;
+        }).join("");
+        const diff = st.count >= 2 ? st.max - st.min : null;
+        const diffCell =
+          diff == null
+            ? `<td class="ws-diff">—</td>`
+            : `<td class="ws-diff${diff >= 500 ? " ws-big" : ""}">${diff ? money(diff) : "同價"}</td>`;
+        return `<tr>${spec}${cells}${diffCell}</tr>`;
+      })
+      .join("");
+    return `<article class="card ws-model"><header><h2>${escapeHtml(v.model.label)}</h2><span class="muted">${v.lines.length} 列</span></header>
+      <div class="ws-scroll"><table class="ws-table"><thead>${head}</thead><tbody>${body}</tbody></table></div></article>`;
+  }
+
+  // ---------- 啟動 ----------
+  async function load() {
+    $("wsStatus").textContent = "載入中…";
+    try {
+      initClient();
+      const [rows, logs] = await Promise.all([
+        fetchAll(
+          "wholesale_quotes",
+          "source,row_key,brand,category,model_key,model_label,storage,variant,color,color_text,price,price_incl_tax"
+        ),
+        fetchAll("wholesale_run_log", "*"),
+      ]);
+      allRows = rows;
+      runLogs = logs;
+      renderSources();
+      render();
+    } catch (err) {
+      console.error(err);
+      $("wsStatus").textContent = "載入失敗：" + (err.message || err);
+    }
+  }
+
+  function bind() {
+    $("wsTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".ws-tab");
+      if (!btn) return;
+      activeTab = btn.dataset.tab;
+      shownModels = MAX_MODELS_PER_PAGE;
+      $("wsSearch").value = "";
+      render();
+    });
+    $("wsList").addEventListener("click", (e) => {
+      if (e.target.id === "wsMore") {
+        shownModels += MAX_MODELS_PER_PAGE;
+        render();
+      }
+    });
+    let timer = null;
+    $("wsSearch").addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        shownModels = MAX_MODELS_PER_PAGE;
+        render();
+      }, 150);
+    });
+    for (const id of ["wsMulti", "wsDiff"]) {
+      $(id).addEventListener("change", () => {
+        shownModels = MAX_MODELS_PER_PAGE;
+        render();
+      });
+    }
+  }
+
+  bind();
+  load();
+})();

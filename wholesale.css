@@ -1,0 +1,45 @@
+.ws-page { max-width: 1180px; }
+.ws-toolbar { position: sticky; top: 0; z-index: 20; }
+.ws-sources { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 10px; }
+.ws-src {
+  font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #eef1f8; color: #2b3a5c; white-space: nowrap;
+}
+.ws-src b { font-weight: 600; }
+.ws-src--err { background: #fdeaea; color: #a32626; }
+.ws-src--stale { background: #fff3d6; color: #8a5a00; }
+.ws-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ws-tab {
+  border: 1px solid #cfd6e6; background: #fff; color: #2b3a5c; border-radius: 999px;
+  padding: 5px 13px; font-size: 14px; cursor: pointer;
+}
+.ws-tab[aria-selected="true"] { background: #1a2744; color: #fff; border-color: #1a2744; }
+.ws-tab small { opacity: .65; margin-left: 3px; }
+.ws-filter-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.ws-filter-row .chart-model-search { flex: 1 1 240px; min-width: 200px; }
+.ws-legend { margin: 8px 0 0; line-height: 1.6; }
+.ws-low-sample { background: #d9f4e1; color: #14612c; padding: 0 5px; border-radius: 4px; font-weight: 600; }
+
+.ws-list { margin-top: 12px; }
+.ws-model { margin-bottom: 14px; padding: 0; overflow: hidden; }
+.ws-model > header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; background: #f4f6fb; border-bottom: 1px solid #e3e8f2;
+}
+.ws-model h2 { margin: 0; font-size: 17px; }
+.ws-model header .muted { font-size: 12px; }
+.ws-scroll { overflow-x: auto; }
+.ws-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+.ws-table th, .ws-table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid #edf0f6; white-space: nowrap; }
+.ws-table th { font-weight: 600; color: #4a5878; font-size: 12px; background: #fbfcfe; }
+.ws-table th:first-child, .ws-table td:first-child { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
+.ws-table th:first-child { background: #fbfcfe; }
+.ws-table td.ws-spec { font-weight: 600; }
+.ws-table td.ws-spec small { font-weight: 400; color: #6b7894; margin-left: 4px; }
+.ws-table td.ws-none { color: #b7bfd0; }
+.ws-table td.ws-low { background: #d9f4e1; color: #14612c; font-weight: 700; }
+.ws-table td.ws-high { color: #b3261e; }
+.ws-table td.ws-diff { color: #6b7894; font-size: 12px; }
+.ws-table td.ws-diff.ws-big { color: #b3261e; font-weight: 600; }
+.ws-table tr:last-child td { border-bottom: 0; }
+.ws-empty { padding: 30px; text-align: center; }
+.ws-more { display: block; margin: 8px auto 24px; }

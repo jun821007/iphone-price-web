@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a2744" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="盤商比價" />
+  <title>盤商比價 · 報價查詢</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="wholesale.css?v=1" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="auth-gate.js?v=8"></script>
+</head>
+<body>
+  <div class="page ws-page">
+    <header class="header">
+      <h1 class="chart-page-title">盤商比價</h1>
+      <nav class="header-nav">
+        <a class="admin-link" href="index.html">報價查詢</a>
+        <a class="admin-link" href="used.html">二手行情</a>
+        <a class="admin-link" href="used-sales.html">本月二手銷售</a>
+        <a class="admin-link" href="chart.html">價格走勢</a>
+        <a class="admin-link" href="supply.html">貨源推斷</a>
+        <a class="admin-link" href="stock.html">新機庫存</a>
+        <a class="admin-link" href="admin.html">審計後台</a>
+      </nav>
+    </header>
+
+    <section class="card ws-toolbar">
+      <div id="wsSources" class="ws-sources" aria-live="polite"></div>
+      <nav id="wsTabs" class="ws-tabs" role="tablist"></nav>
+      <div class="ws-filter-row">
+        <input id="wsSearch" type="search" class="chart-model-search" placeholder="搜尋，例如 18 pro 256 藍、s26 ultra、reno…" />
+        <label class="used-toggle"><input type="checkbox" id="wsMulti" checked /> 只看 2 家以上都有報價的</label>
+        <label class="used-toggle"><input type="checkbox" id="wsDiff" /> 只看價差 ≥ $300 的</label>
+      </div>
+      <p class="muted ws-legend">
+        價格皆為各家報價單上的<strong>未稅現金價</strong>。<span class="ws-low-sample">綠底</span>＝該列最低價，「價差」＝最高與最低差多少。
+        iPhone 依顏色分列；安卓／平板以型號＋容量（RAM+ROM）比較。資料每日自動更新。
+      </p>
+      <p id="wsStatus" class="muted used-status" aria-live="polite">載入中…</p>
+    </section>
+
+    <section id="wsList" class="ws-list"></section>
+  </div>
+
+  <script src="wholesale.js?v=1"></script>
+</body>
+</html>
