@@ -20,6 +20,9 @@
     { id: "senior", label: "老人機", match: (r) => r.category === "senior" },
     { id: "tvbox", label: "電視盒", match: (r) => r.category === "tvbox" },
     { id: "mac", label: "Mac／筆電", match: (r) => r.category === "mac" },
+    { id: "watch", label: "智慧手錶", match: (r) => r.category === "watch" },
+    { id: "audio", label: "耳機", match: (r) => r.category === "audio" },
+    { id: "accessory", label: "配件", match: (r) => r.category === "accessory" },
   ];
 
   const MAX_MODELS_PER_PAGE = 40;
@@ -134,6 +137,13 @@
   }
 
   // ---------- 繪製 ----------
+  function variantText(v) {
+    return String(v)
+      .split("+")
+      .map((p) => (p === "wifi" ? "Wi-Fi" : p === "cellular" ? "行動網路" : escapeHtml(p)))
+      .join(" + ");
+  }
+
   function money(n) {
     return "$" + Number(n).toLocaleString("en-US");
   }
@@ -230,8 +240,8 @@
       .map((line) => {
         const st = lineStats(line);
         const specParts = [];
-        if (line.storage) specParts.push(escapeHtml(line.storage.replace(/(\d+)T$/, "$1T").replace(/^(\d+)$/, "$1G")));
-        if (line.variant) specParts.push(line.variant === "wifi" ? "Wi-Fi" : line.variant === "cellular" ? "行動網路" : escapeHtml(line.variant));
+        if (line.storage) specParts.push(escapeHtml(line.storage.replace(/^(\d+)$/, "$1G")));
+        if (line.variant) specParts.push(variantText(line.variant));
         let spec = `<td class="ws-spec">${specParts.join(" ") || "—"}`;
         if (line.color) spec += ` <small>${escapeHtml(line.color)}</small>`;
         else {
