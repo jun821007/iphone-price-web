@@ -14,7 +14,9 @@
     { id: "samsung", label: "三星", match: (r) => r.brand === "samsung" && r.category === "phone" },
     { id: "oppo", label: "OPPO", match: (r) => r.brand === "oppo" && r.category === "phone" },
     { id: "vivo", label: "vivo", match: (r) => r.brand === "vivo" && r.category === "phone" },
-    { id: "xiaomi", label: "小米／紅米／POCO", match: (r) => (r.brand === "xiaomi" || r.brand === "poco") && r.category === "phone" },
+    { id: "xiaomi", label: "小米", match: (r) => r.brand === "xiaomi" && r.category === "phone" && !r.model_key.startsWith("xiaomi|redmi") },
+    { id: "redmi", label: "紅米", match: (r) => r.brand === "xiaomi" && r.category === "phone" && r.model_key.startsWith("xiaomi|redmi") },
+    { id: "poco", label: "POCO", match: (r) => r.brand === "poco" && r.category === "phone" },
     { id: "tablet", label: "平板", match: (r) => r.category === "tablet" },
     { id: "senior", label: "老人機", match: (r) => r.category === "senior" },
     { id: "tvbox", label: "電視盒", match: (r) => r.category === "tvbox" },
@@ -52,7 +54,7 @@
       brandTabs.push({ id: "brand-other", label: "其他品牌", match: (r) => r.category === "phone" && leftovers.includes(r.brand) });
     }
     const out = [...TABS];
-    const at = out.findIndex((t) => t.id === "xiaomi") + 1;
+    const at = out.findIndex((t) => t.id === "poco") + 1;
     out.splice(at, 0, ...brandTabs);
     return out;
   }
