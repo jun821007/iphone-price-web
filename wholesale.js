@@ -8,6 +8,7 @@
     { id: "xin", name: "永盛" },
     { id: "paopao", name: "有隻手機" },
     { id: "hungcheng", name: "鴻承" },
+    { id: "starwei", name: "星葳" },
   ];
 
   const TABS = [
