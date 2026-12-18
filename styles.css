@@ -295,6 +295,36 @@ tbody tr:hover {
   padding: 16px 14px;
 }
 
+.android-brand {
+  border-bottom: 1px solid var(--border);
+}
+
+.android-brand:last-child {
+  border-bottom: none;
+}
+
+.android-brand-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 14px 2px;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.android-brand-meta {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0;
+}
+
+.android-brand .model-group:last-child {
+  border-bottom: none;
+}
+
 .model-group {
   border-bottom: 1px solid var(--border);
 }
@@ -1437,6 +1467,14 @@ tbody tr:hover {
   padding: 8px;
   display: grid;
   gap: 4px;
+}
+
+.chart-brand-title {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 4px 2px;
+  font-weight: 700;
+  font-size: 0.88rem;
 }
 
 .chart-model-item {

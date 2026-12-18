@@ -934,14 +934,47 @@ function topPriceQuoteCount(row) {
   return hit?.count ?? 0;
 }
 
-function renderCompactPriceList(rows) {
-  if (!compactPriceList) return;
-  compactPriceList.classList.remove("compact-list--used-weekly");
-  if (!rows.length) {
-    compactPriceList.innerHTML = '<div class="compact-empty muted">這個分類今天沒有資料</div>';
-    return;
-  }
+const ANDROID_BRANDS = [
+  ["samsung", "三星"],
+  ["oppo", "OPPO"],
+  ["vivo", "vivo"],
+  ["xiaomi", "小米"],
+  ["redmi", "紅米"],
+  ["poco", "POCO"],
+  ["honor", "HONOR"],
+  ["google", "Google"],
+  ["sony", "Sony"],
+  ["motorola", "Motorola"],
+  ["nothing", "Nothing"],
+  ["realme", "realme"],
+  ["huawei", "華為"],
+  ["asus", "ASUS"],
+  ["other", "其他"],
+];
 
+function androidBrandId(row) {
+  const text = `${row.model || ""} ${row.model_key || ""} ${row.brand || ""}`.toLowerCase();
+  const key = String(row.model_key || "").toLowerCase();
+  if (text.includes("redmi") || text.includes("紅米") || key.startsWith("redmi")) return "redmi";
+  if (text.includes("poco") || key.startsWith("poco")) return "poco";
+  if (/samsung|galaxy|三星/.test(text) || /^(s\d{2}|a\d{2}|flip|fold)/.test(key)) return "samsung";
+  if (/oppo|reno|findx|find x/.test(text) || /^(oppo|reno|find)/.test(key)) return "oppo";
+  if (text.includes("vivo") || key.startsWith("vivo")) return "vivo";
+  if (/xiaomi|小米/.test(text) || key.startsWith("xiaomi")) return "xiaomi";
+  if (/honor|榮耀/.test(text) || key.startsWith("honor")) return "honor";
+  if (/pixel|google/.test(text)) return "google";
+  if (text.includes("sony") || key.startsWith("sony")) return "sony";
+  if (/motorola|\bmoto/.test(text) || key.startsWith("moto")) return "motorola";
+  if (text.includes("nothing") || key.startsWith("nothing")) return "nothing";
+  if (text.includes("realme") || key.startsWith("realme")) return "realme";
+  if (/huawei|華為/.test(text) || key.startsWith("huawei")) return "huawei";
+  if (text.includes("asus") || key.startsWith("asus")) return "asus";
+  const brand = String(row.brand || "").toLowerCase();
+  if (brand && brand !== "android" && brand !== "apple" && brand !== "other") return brand;
+  return "other";
+}
+
+function renderModelGroupsHtml(rows, indexRows = rows) {
   const groups = new Map();
   for (const row of rows) {
     const key = modelGroupKey(row);
@@ -952,7 +985,7 @@ function renderCompactPriceList(rows) {
   }
 
   const sortedGroups = [...groups.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label, "zh-Hant"));
-  compactPriceList.innerHTML = sortedGroups.map(([, group]) => {
+  return sortedGroups.map(([, group]) => {
     const sortedRows = [...group.rows].sort((a, b) => {
       const cap = capacityRank(a.capacity) - capacityRank(b.capacity);
       if (cap) return cap;
@@ -961,7 +994,7 @@ function renderCompactPriceList(rows) {
       return (a.top_price ?? Number.POSITIVE_INFINITY) - (b.top_price ?? Number.POSITIVE_INFINITY);
     });
     const rowsHtml = sortedRows.map((row) => {
-      const index = rows.indexOf(row);
+      const index = indexRows.indexOf(row);
       const modelLabel = rowModelLabel(row);
       return `
       <div class="compact-row row-clickable" data-row-index="${index}" tabindex="0" role="button" aria-label="查看 ${modelLabel}">
@@ -987,6 +1020,41 @@ function renderCompactPriceList(rows) {
       </div>
     </details>`;
   }).join("");
+}
+
+function renderAndroidByBrand(rows) {
+  const byBrand = new Map();
+  for (const row of rows) {
+    const id = androidBrandId(row);
+    if (!byBrand.has(id)) byBrand.set(id, []);
+    byBrand.get(id).push(row);
+  }
+  const labels = new Map(ANDROID_BRANDS);
+  const ids = [...byBrand.keys()].sort((a, b) => {
+    const ia = ANDROID_BRANDS.findIndex(([id]) => id === a);
+    const ib = ANDROID_BRANDS.findIndex(([id]) => id === b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  return ids.map((id) => {
+    const brandRows = byBrand.get(id);
+    const label = labels.get(id) || id;
+    return `<section class="android-brand">
+      <h2 class="android-brand-title">${escapeHtml(label)}<span class="android-brand-meta">${brandRows.length} 筆</span></h2>
+      ${renderModelGroupsHtml(brandRows, rows)}
+    </section>`;
+  }).join("");
+}
+
+function renderCompactPriceList(rows) {
+  if (!compactPriceList) return;
+  compactPriceList.classList.remove("compact-list--used-weekly");
+  if (!rows.length) {
+    compactPriceList.innerHTML = '<div class="compact-empty muted">這個分類今天沒有資料</div>';
+    return;
+  }
+  compactPriceList.innerHTML = activeCategory === "android"
+    ? renderAndroidByBrand(rows)
+    : renderModelGroupsHtml(rows);
 }
 
 function renderPriceView(rows) {

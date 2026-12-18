@@ -153,6 +153,28 @@ function filteredCatalog() {
   });
 }
 
+const CHART_ANDROID_BRANDS = [
+  ["samsung", "三星"],
+  ["oppo", "OPPO"],
+  ["vivo", "vivo"],
+  ["xiaomi", "小米"],
+  ["redmi", "紅米"],
+  ["poco", "POCO"],
+  ["other", "其他"],
+];
+
+function chartAndroidBrandId(row) {
+  const text = `${row.model || ""} ${row.model_key || ""} ${row.brand || ""}`.toLowerCase();
+  const key = String(row.model_key || "").toLowerCase();
+  if (text.includes("redmi") || text.includes("紅米") || key.startsWith("redmi")) return "redmi";
+  if (text.includes("poco") || key.startsWith("poco")) return "poco";
+  if (/samsung|galaxy|三星/.test(text) || /^(s\d{2}|a\d{2}|flip|fold)/.test(key)) return "samsung";
+  if (/oppo|reno|findx|find x/.test(text) || /^(oppo|reno|find)/.test(key)) return "oppo";
+  if (text.includes("vivo") || key.startsWith("vivo")) return "vivo";
+  if (/xiaomi|小米/.test(text) || key.startsWith("xiaomi")) return "xiaomi";
+  return "other";
+}
+
 function renderModelPicker() {
   const list = filteredCatalog();
   if (!list.length) {
@@ -162,10 +184,31 @@ function renderModelPicker() {
   const checkedKeys = new Set(
     [...modelPicker.querySelectorAll('input[type="checkbox"]:checked')].map((el) => el.value),
   );
-  modelPicker.innerHTML = list.map((m) => {
+  const itemHtml = (m) => {
     const id = `m-${m.model_key.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
     const checked = checkedKeys.has(m.model_key) ? "checked" : "";
     return `<label class="chart-model-item"><input type="checkbox" value="${m.model_key}" id="${id}" ${checked} /><span>${modelDisplayLabel(m)}</span><span class="muted chart-model-key">${m.model_key}</span></label>`;
+  };
+  if (activeCategory !== "android") {
+    modelPicker.innerHTML = list.map(itemHtml).join("");
+    return;
+  }
+  const byBrand = new Map();
+  for (const row of list) {
+    const id = chartAndroidBrandId(row);
+    if (!byBrand.has(id)) byBrand.set(id, []);
+    byBrand.get(id).push(row);
+  }
+  const labels = new Map(CHART_ANDROID_BRANDS);
+  const ids = [...byBrand.keys()].sort((a, b) => {
+    const ia = CHART_ANDROID_BRANDS.findIndex(([id]) => id === a);
+    const ib = CHART_ANDROID_BRANDS.findIndex(([id]) => id === b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  modelPicker.innerHTML = ids.map((id) => {
+    const rows = byBrand.get(id);
+    const label = labels.get(id) || id;
+    return `<div class="chart-brand"><div class="chart-brand-title">${label}<span class="muted">${rows.length}</span></div>${rows.map(itemHtml).join("")}</div>`;
   }).join("");
 }
 
