@@ -37,5 +37,5 @@
   for = "/*.shortcut"
   [headers.values]
     Content-Type = "application/x-apple-shortcut"
-    Content-Disposition = "inline; filename=momo-rebate.shortcut"
+    Content-Disposition = "inline; filename=\"momo-rebate.shortcut\"; filename*=UTF-8''momo%E5%9B%9E%E9%A5%8B.shortcut"
     Cache-Control = "no-cache"
