@@ -1370,6 +1370,92 @@ tbody tr:hover {
   background: #f1f5f9;
 }
 
+.rebate-page .rebate-form,
+.rebate-page .card {
+  margin-top: 12px;
+}
+
+.rebate-lead,
+.rebate-foot,
+.rebate-notes {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.rebate-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.rebate-field {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  font-weight: 600;
+}
+
+.rebate-field input,
+.rebate-field select {
+  font: inherit;
+  font-weight: 500;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.rebate-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin: 8px 0;
+}
+
+.rebate-run {
+  margin-top: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #1a2744;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rebate-result-title {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+}
+
+.rebate-plan {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.rebate-plan.is-best {
+  border-color: #1a2744;
+}
+
+.rebate-plan header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rebate-plan ul {
+  margin: 6px 0;
+  padding-left: 1.2em;
+}
+
+.rebate-reg {
+  margin: 8px 0 0;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
 .chart-page-title {
   margin: 0;
   font-size: 1.2rem;

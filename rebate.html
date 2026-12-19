@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a2744" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="回饋計算" />
+  <title>回饋計算 · 報價查詢</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="styles.css?v=51" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="auth-gate.js?v=8"></script>
+</head>
+<body>
+  <div class="page rebate-page">
+    <header class="header">
+      <h1 class="chart-page-title">各平台回饋計算</h1>
+      <nav class="header-nav">
+        <a class="admin-link" href="index.html">報價查詢</a>
+        <a class="admin-link" href="wholesale.html">盤商比價</a>
+        <a class="admin-link" href="chart.html">價格走勢</a>
+      </nav>
+    </header>
+
+    <section class="card rebate-form">
+      <p class="rebate-lead">填刷卡金額，排出這家現在回饋最大的刷法。首刷、新戶加碼不算。規則依 2026 年 12 月公告，過期的檔期不會算進去。</p>
+      <div class="rebate-platforms" id="platformTabs" role="tablist">
+        <button type="button" class="tab active" data-platform="momo">momo</button>
+        <button type="button" class="tab" data-platform="pchome">PChome</button>
+        <button type="button" class="tab" data-platform="coupang">酷澎</button>
+        <button type="button" class="tab" data-platform="shopee">蝦皮</button>
+      </div>
+      <label class="rebate-field">刷卡金額
+        <input id="amountInput" type="number" min="1" step="1" inputmode="numeric" placeholder="例如 35000" />
+      </label>
+      <div class="rebate-toggles">
+        <label><input type="radio" name="pay" value="lump" checked /> 一次付清</label>
+        <label><input type="radio" name="pay" value="installment" /> 分期</label>
+      </div>
+      <div class="rebate-toggles">
+        <label><input id="upSelect" type="checkbox" checked /> 玉山 Unicard 已開 UP選</label>
+        <label><input id="taishinDebit" type="checkbox" checked /> 台新已設帳戶扣繳</label>
+        <label id="directWrap" hidden><input id="directShop" type="checkbox" /> 這筆是蝦皮直營</label>
+      </div>
+      <label class="rebate-field">國泰 CUBE 等級
+        <select id="cubeLevel">
+          <option value="2" selected>Level 2（玩數位 3%）</option>
+          <option value="3">Level 3（玩數位 3.3%）</option>
+          <option value="1">Level 1（玩數位 2%）</option>
+        </select>
+      </label>
+      <button type="button" class="rebate-run" id="runBtn">計算</button>
+    </section>
+
+    <section class="card" id="resultCard" hidden>
+      <h2 class="rebate-result-title" id="openTitle">還沒領過登錄</h2>
+      <div id="openList"></div>
+      <h2 class="rebate-result-title">登錄用掉之後，下一台</h2>
+      <div id="standingList"></div>
+      <p class="rebate-foot" id="resultFoot"></p>
+    </section>
+  </div>
+  <script src="rebate.js?v=1"></script>
+</body>
+</html>
