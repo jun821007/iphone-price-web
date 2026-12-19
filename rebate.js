@@ -401,6 +401,7 @@
   }
 
   function registerStatus(row, today) {
+    if (row.status) return row.status;
     if (row.spendStart && today < row.spendStart) return "消費日還沒到";
     if (row.registerEnd && today > row.registerEnd) return "登錄已截止";
     if (row.spendEnd && today > row.spendEnd) return "消費日已過，只適用已刷的單";
@@ -450,15 +451,20 @@
       const today = taipeiToday();
       const labels = { momo: "momo", pchome: "PChome", coupang: "酷澎", shopee: "蝦皮" };
       const rows = (rules.registrations || []).filter((row) => row.platform === registerPlatform);
-      box.innerHTML = `<h2 class="rebate-result-title">${labels[registerPlatform] || registerPlatform}</h2>` + rows.map((row) => `<article class="rebate-plan">
-          <header><strong>${row.bank} · ${row.name}</strong><span>${registerStatus(row, today)}</span></header>
+      const banks = rules.banks && rules.banks.length ? rules.banks : [...new Set(rows.map((row) => row.bank))];
+      box.innerHTML = `<h2 class="rebate-result-title">${labels[registerPlatform] || registerPlatform}</h2>` + banks.map((bank) => {
+        const items = rows.filter((row) => row.bank === bank);
+        if (!items.length) return "";
+        return `<section class="rebate-bank"><h3>${bank}</h3>` + items.map((row) => `<article class="rebate-plan">
+          <header><strong>${row.name}</strong><span>${registerStatus(row, today)}</span></header>
           <ul>
             <li>消費：${row.spend}</li>
             <li>登錄：${row.register}</li>
             <li>名額：${row.quota}</li>
             <li>條件：${row.condition}</li>
           </ul>
-        </article>`).join("");
+        </article>`).join("") + `</section>`;
+      }).join("");
     }
 
     function renderBest(plans, base) {
@@ -539,7 +545,7 @@
 
     const sharedAutorun = applySharedQuery();
 
-    fetch("rebate-rules.json?v=2")
+    fetch("rebate-rules.json?v=3")
       .then((res) => res.json())
       .then((data) => {
         rules = data;
