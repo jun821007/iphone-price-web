@@ -1462,6 +1462,14 @@ tbody tr:hover {
   white-space: nowrap;
 }
 
+.rebate-best {
+  margin: 14px 0 0;
+  text-align: right;
+  color: #c1121f;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
 .chart-page-title {
   margin: 0;
   font-size: 1.2rem;

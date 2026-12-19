@@ -1,4 +1,4 @@
-const CACHE_NAME = "iphone-price-web-v52";
+const CACHE_NAME = "iphone-price-web-v53";
 const ASSETS = [
   "./",
   "./index.html",

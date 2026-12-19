@@ -417,6 +417,7 @@
     const directWrap = document.getElementById("directWrap");
     const memberWrap = document.getElementById("memberWrap");
     let platform = "momo";
+    let registerPlatform = "momo";
     let rules = null;
 
     function current() {
@@ -447,15 +448,9 @@
         return;
       }
       const today = taipeiToday();
-      const groups = [
-        ["momo", "momo"],
-        ["pchome", "PChome"],
-        ["coupang", "酷澎"],
-        ["shopee", "蝦皮"],
-      ];
-      box.innerHTML = groups.map(([id, label]) => {
-        const rows = (rules.registrations || []).filter((row) => row.platform === id);
-        const body = rows.map((row) => `<article class="rebate-plan">
+      const labels = { momo: "momo", pchome: "PChome", coupang: "酷澎", shopee: "蝦皮" };
+      const rows = (rules.registrations || []).filter((row) => row.platform === registerPlatform);
+      box.innerHTML = `<h2 class="rebate-result-title">${labels[registerPlatform] || registerPlatform}</h2>` + rows.map((row) => `<article class="rebate-plan">
           <header><strong>${row.bank} · ${row.name}</strong><span>${registerStatus(row, today)}</span></header>
           <ul>
             <li>消費：${row.spend}</li>
@@ -464,8 +459,20 @@
             <li>條件：${row.condition}</li>
           </ul>
         </article>`).join("");
-        return `<h2 class="rebate-result-title">${label}</h2>${body}`;
-      }).join("");
+    }
+
+    function renderBest(plans, base) {
+      const box = document.getElementById("bestRebate");
+      const best = plans[0];
+      if (!best) {
+        box.textContent = "";
+        return;
+      }
+      const lines = [`登錄後最多回饋：${best.card}，回饋 ${best.rebate.toLocaleString("zh-TW")}，實付後約 ${best.net.toLocaleString("zh-TW")}`];
+      if (base.platform === "momo" && best.memberships) {
+        lines.push(best.memberships.map((row) => `${row.label}實付後約 ${row.net.toLocaleString("zh-TW")}`).join("　"));
+      }
+      box.innerHTML = lines.map((line) => `<div>${line}</div>`).join("");
     }
 
     function run() {
@@ -474,18 +481,22 @@
       if (!rules) {
         openList.innerHTML = "";
         standingList.innerHTML = "";
+        document.getElementById("bestRebate").textContent = "";
         document.getElementById("resultFoot").textContent = "規則檔還沒載入，先重新整理。";
         return;
       }
       if (rulesStale(base.today)) {
         openList.innerHTML = "";
         standingList.innerHTML = "";
+        document.getElementById("bestRebate").textContent = "";
         document.getElementById("resultFoot").textContent =
           `${base.today} 的規則還沒更新。每月 1 號會檢查規則檔，沒換成當月之前不算上個月的滿額。`;
         return;
       }
-      renderList(openList, quotePlans({ ...base, includeRegister: true }));
+      const openPlans = quotePlans({ ...base, includeRegister: true });
+      renderList(openList, openPlans);
       renderList(standingList, quotePlans({ ...base, includeRegister: false }));
+      renderBest(openPlans, base);
       document.getElementById("resultFoot").textContent =
         `${base.today} 的規則，規則檔 ${rules.month}，整理日 ${rules.updated}。登錄禮一個活動只能領一次。上限已算進回饋，碰到的會標出來。`;
     }
@@ -499,6 +510,14 @@
       document.getElementById("registerView").hidden = view !== "register";
       resultCard.hidden = view !== "calc" || resultCard.dataset.ready !== "1";
       if (view === "register") renderRegisters();
+    });
+
+    document.getElementById("registerPlatformTabs").addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-register-platform]");
+      if (!btn) return;
+      registerPlatform = btn.dataset.registerPlatform;
+      document.querySelectorAll("#registerPlatformTabs .tab").forEach((el) => el.classList.toggle("active", el === btn));
+      renderRegisters();
     });
 
     fetch("rebate-rules.json?v=2")
