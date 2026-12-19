@@ -2,6 +2,10 @@
   command = "bash scripts/netlify-build.sh"
   publish = "."
 
+[functions]
+  directory = "netlify/functions"
+  included_files = ["rebate.js", "rebate-rules.json"]
+
 [[headers]]
   for = "/*"
   [headers.values]
@@ -27,4 +31,11 @@
 [[headers]]
   for = "/index.html"
   [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*.shortcut"
+  [headers.values]
+    Content-Type = "application/x-apple-shortcut"
+    Content-Disposition = "inline; filename=momo-rebate.shortcut"
     Cache-Control = "no-cache"

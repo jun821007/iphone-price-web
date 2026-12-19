@@ -157,8 +157,20 @@
     }
     plans.push(plan("玉山 Unicard", amount, esunParts, esunNotes, esunRegs));
 
-    plans.push(plan("國泰 CUBE", amount, [cubePart(amount, installment, cubeLevel, cubeLimit)], [
+    const cubeParts = [cubePart(amount, installment, cubeLevel, cubeLimit)];
+    const cubeRegs = [];
+    if (includeRegister && inRange(today, "2026-12-16", MONTH_END)) {
+      const bonus = installment && amount >= 25000 ? 1500 : (amount >= 5000 ? 150 : 0);
+      if (bonus) {
+        cubeParts.push(part("刷卡優惠小樹點", bonus, "tree", "每戶一次，兩檻擇一", false));
+        cubeRegs.push("12/30 16:00 登錄，限 3,000 名，兩檻擇一");
+      }
+    }
+    plans.push(plan("國泰 CUBE", amount, cubeParts, [
       "小樹點 1 點 = 1 元，國泰指定通路折抵，不能換現金。玩數位要一次付清。",
+    ], cubeRegs));
+    plans.push(plan("台新 Richart 數趣刷", amount, [taishinPart(amount, installment, input.taishinDebit, input.taishinLimit)], [
+      "台新 Point 兩年效期，不能折現。沒設帳戶扣繳只有 1.3%。",
     ], []));
     return plans;
   }
@@ -167,9 +179,18 @@
     const { amount, installment, cubeLevel, cubeLimit, taishinDebit, taishinLimit, today, includeRegister } = input;
     const plans = [];
 
-    plans.push(plan("國泰 CUBE", amount, [cubePart(amount, installment, cubeLevel, cubeLimit)], [
+    const cubeParts = [cubePart(amount, installment, cubeLevel, cubeLimit)];
+    const cubeRegs = [];
+    if (includeRegister && inRange(today, "2026-12-16", MONTH_END)) {
+      const bonus = installment && amount >= 25000 ? 1500 : (amount >= 5000 ? 150 : 0);
+      if (bonus) {
+        cubeParts.push(part("刷卡優惠小樹點", bonus, "tree", "每戶一次，兩檻擇一", false));
+        cubeRegs.push("12/30 16:00 登錄，限 2,000 名，兩檻擇一");
+      }
+    }
+    plans.push(plan("國泰 CUBE", amount, cubeParts, [
       "小樹點 1 點 = 1 元。購物車裡有儲值或電子票券，整筆只剩 0.3%。",
-    ], []));
+    ], cubeRegs));
 
     const esunParts = [];
     const esunRegs = [];
@@ -330,6 +351,132 @@
     ];
   }
 
+  function taipeiWeekday(today) {
+    return new Date(`${today}T12:00:00+08:00`).getDay();
+  }
+
+  function giftOpen(gift, today) {
+    if (gift.spendStart && today < gift.spendStart) return false;
+    if (gift.spendEnd && today > gift.spendEnd) return false;
+    if (gift.registerEnd && today > gift.registerEnd) return false;
+    if (gift.dates && !gift.dates.includes(today)) return false;
+    if (gift.weekday != null && taipeiWeekday(today) !== gift.weekday) return false;
+    return true;
+  }
+
+  function giftValue(gift, amount, installment) {
+    if (gift.installment && !installment) return 0;
+    if (gift.lumpOnly && installment) return 0;
+    if (amount < (gift.min || 0)) return 0;
+    if (gift.rate) return gift.floor ? floorPct(amount, gift.rate, gift.cap) : pct(amount, gift.rate, gift.cap);
+    if (gift.tiers) return bestTier(amount, gift.tiers);
+    return gift.amount || 0;
+  }
+
+  const EXTRA_GIFTS = [
+    { platform: "momo", bank: "永豐", name: "全月分期滿額", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[5000, 250], [20000, 1200], [50000, 4000]], group: "best" },
+    { platform: "momo", bank: "永豐", name: "桃金日", installment: true, spendStart: "2026-12-19", spendEnd: "2026-12-22", registerEnd: "2026-12-31", min: 100000, amount: 10000, group: "best" },
+    { platform: "momo", bank: "聯邦", name: "單筆滿額", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-23", min: 3000, amount: 250, group: "best" },
+    { platform: "momo", bank: "聯邦", name: "桃金日前累積", spendStart: "2026-12-19", spendEnd: "2026-12-22", registerEnd: "2026-12-29", min: 6000, amount: 300, group: "best" },
+    { platform: "momo", bank: "聯邦", name: "分期累積加碼", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-28", min: 50000, rate: 0.01, cap: 1000, group: "stack", stackCap: 4000 },
+    { platform: "momo", bank: "第一", name: "全月回饋", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, rate: 0.10, cap: 500, floor: true, group: "stack" },
+    { platform: "momo", bank: "第一", name: "全月分期加碼", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 10000, rate: 0.02, cap: 1500, floor: true, group: "stack" },
+    { platform: "momo", bank: "合庫", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[5000, 300], [16000, 1000]], group: "best" },
+    { platform: "momo", bank: "星展", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[8000, 500], [20000, 1212]], group: "best" },
+    { platform: "momo", bank: "星展", name: "週二分期", installment: true, weekday: 2, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 6000, amount: 600, group: "best" },
+    { platform: "momo", bank: "兆豐", name: "全月累積", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, amount: 200, group: "best" },
+    { platform: "momo", bank: "兆豐", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 40000, amount: 2500, group: "best" },
+    { platform: "momo", bank: "兆豐", name: "檔期分期", installment: true, spendStart: "2026-12-19", spendEnd: "2026-12-22", registerEnd: "2026-12-31", min: 8000, amount: 600, group: "best" },
+    { platform: "momo", bank: "華南", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 20000, amount: 1200, group: "best" },
+    { platform: "momo", bank: "凱基", name: "全月 1.5%", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, rate: 0.015, cap: 500, group: "best" },
+    { platform: "momo", bank: "遠東", name: "指定日滿額", dates: ["2026-12-02", "2026-12-12", "2026-12-22"], registerEnd: "2026-12-23", min: 12121, amount: 1212, group: "best" },
+    { platform: "momo", bank: "遠東", name: "快樂卡 5%", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", rate: 0.05, cap: 300, group: "best" },
+    { platform: "momo", bank: "滙豐", name: "分期刷刷樂", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[66000, 1500], [220000, 5500], [550000, 15000]], group: "stack" },
+
+    { platform: "pchome", bank: "富邦", name: "第四季分期滿額", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[6000, 600], [15000, 1500], [30000, 4500]], group: "best" },
+    { platform: "pchome", bank: "永豐", name: "全月分期滿額", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[5000, 200], [15000, 750], [25000, 1500]], group: "best" },
+    { platform: "pchome", bank: "永豐", name: "24 力", installment: true, spendStart: "2026-12-16", spendEnd: "2026-12-24", registerEnd: "2026-12-31", tiers: [[14000, 1100], [28000, 2800]], group: "best" },
+    { platform: "pchome", bank: "聯邦", name: "全月累積", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-29", min: 5000, amount: 250, group: "best" },
+    { platform: "pchome", bank: "第一", name: "常態滿額", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 1000, rate: 0.03, cap: 1000, floor: true, group: "stack" },
+    { platform: "pchome", bank: "第一", name: "分期加碼", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 10000, rate: 0.02, cap: 1500, floor: true, group: "stack" },
+    { platform: "pchome", bank: "合庫", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[5000, 300], [16000, 1000]], group: "best" },
+    { platform: "pchome", bank: "星展", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[7000, 600], [50000, 4000]], group: "best" },
+    { platform: "pchome", bank: "星展", name: "週日星展日", installment: true, weekday: 0, spendStart: "2026-12-06", spendEnd: "2026-12-27", registerEnd: "2026-12-31", min: 5000, amount: 500, group: "best" },
+    { platform: "pchome", bank: "兆豐", name: "全月累積", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, amount: 200, group: "best" },
+    { platform: "pchome", bank: "兆豐", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 40000, amount: 2500, group: "best" },
+    { platform: "pchome", bank: "兆豐", name: "檔期分期", installment: true, spendStart: "2026-12-18", spendEnd: "2026-12-25", registerEnd: "2026-12-31", min: 8000, amount: 600, group: "best" },
+    { platform: "pchome", bank: "凱基", name: "全月 1.5%", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, rate: 0.015, cap: 500, group: "best" },
+    { platform: "pchome", bank: "中信", name: "結帳現折", spendStart: "2026-12-01", spendEnd: "2026-12-31", min: 2000, amount: 100, kind: "discount", group: "stack" },
+    { platform: "pchome", bank: "遠東", name: "指定日滿額", dates: ["2026-12-02", "2026-12-12", "2026-12-22"], registerEnd: "2026-12-23", min: 12121, amount: 1212, group: "best" },
+    { platform: "pchome", bank: "滙豐", name: "分期刷刷樂", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[66000, 1500], [220000, 5500], [550000, 15000]], group: "stack" },
+
+    { platform: "coupang", bank: "富邦", name: "第四季滿額", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[6000, 600], [15000, 1500], [30000, 4500]], group: "best" },
+    { platform: "coupang", bank: "永豐", name: "全月分期滿額", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[5000, 300], [15000, 1100]], group: "best" },
+    { platform: "coupang", bank: "聯邦", name: "單筆滿額", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-23", min: 1200, amount: 100, group: "best" },
+    { platform: "coupang", bank: "聯邦", name: "全月 95 折", spendStart: "2026-12-01", spendEnd: "2026-12-31", min: 3000, rate: 0.05, cap: 1000, kind: "discount", group: "stack" },
+    { platform: "coupang", bank: "第一", name: "全月回饋", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, rate: 0.10, cap: 500, floor: true, group: "stack" },
+    { platform: "coupang", bank: "第一", name: "全月分期加碼", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 10000, rate: 0.02, cap: 1500, floor: true, group: "stack" },
+    { platform: "coupang", bank: "兆豐", name: "全月累積", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, amount: 200, group: "best" },
+    { platform: "coupang", bank: "兆豐", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 40000, amount: 2500, group: "best" },
+    { platform: "coupang", bank: "兆豐", name: "檔期分期", installment: true, spendStart: "2026-12-18", spendEnd: "2026-12-25", registerEnd: "2026-12-31", min: 8000, amount: 600, group: "best" },
+    { platform: "coupang", bank: "遠東", name: "指定日滿額", dates: ["2026-12-02", "2026-12-12", "2026-12-22"], registerEnd: "2026-12-23", min: 12121, amount: 1212, group: "best" },
+    { platform: "coupang", bank: "遠東", name: "快樂卡 5%", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", rate: 0.05, cap: 300, group: "best" },
+    { platform: "coupang", bank: "滙豐", name: "分期刷刷樂", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[66000, 1500], [220000, 5500], [550000, 15000]], group: "stack" },
+
+    { platform: "shopee", bank: "富邦", name: "第四季分期滿額", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[6000, 600], [15000, 1500], [30000, 4500]], group: "best" },
+    { platform: "shopee", bank: "永豐", name: "全月分期滿額", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[3000, 150], [13000, 700], [24000, 1500]], group: "best" },
+    { platform: "shopee", bank: "永豐", name: "商城狂購日", installment: true, spendStart: "2026-12-18", spendEnd: "2026-12-25", registerEnd: "2026-12-31", tiers: [[15000, 1200], [30000, 3000]], group: "best" },
+    { platform: "shopee", bank: "聯邦", name: "單筆滿額", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-23", min: 1200, amount: 100, group: "best" },
+    { platform: "shopee", bank: "聯邦", name: "全月累積", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-29", min: 6000, amount: 300, group: "best" },
+    { platform: "shopee", bank: "聯邦", name: "商城狂購", spendStart: "2026-12-18", spendEnd: "2026-12-25", registerEnd: "2027-01-04", min: 15000, amount: 800, group: "best" },
+    { platform: "shopee", bank: "第一", name: "全月回饋", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, rate: 0.10, cap: 500, floor: true, group: "stack" },
+    { platform: "shopee", bank: "第一", name: "全月分期加碼", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 10000, rate: 0.02, cap: 1500, floor: true, group: "stack" },
+    { platform: "shopee", bank: "星展", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[6000, 500], [36000, 3000]], group: "best" },
+    { platform: "shopee", bank: "星展", name: "商城狂歡日", installment: true, spendStart: "2026-12-18", spendEnd: "2026-12-25", registerEnd: "2026-12-31", min: 25000, amount: 2500, group: "best" },
+    { platform: "shopee", bank: "星展", name: "商城折扣碼", spendStart: "2026-12-01", spendEnd: "2026-12-31", min: 3000, amount: 220, kind: "discount", group: "stack" },
+    { platform: "shopee", bank: "兆豐", name: "全月累積", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, amount: 200, group: "best" },
+    { platform: "shopee", bank: "兆豐", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 40000, amount: 2500, group: "best" },
+    { platform: "shopee", bank: "兆豐", name: "檔期分期", installment: true, spendStart: "2026-12-18", spendEnd: "2026-12-25", registerEnd: "2026-12-31", min: 8000, amount: 600, group: "best" },
+    { platform: "shopee", bank: "華南", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 6000, amount: 300, group: "best" },
+    { platform: "shopee", bank: "凱基", name: "全月 1.5%", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 5000, rate: 0.015, cap: 500, group: "best" },
+    { platform: "shopee", bank: "遠東", name: "全月分期", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[30000, 600], [60000, 2000]], group: "best" },
+    { platform: "shopee", bank: "遠東", name: "週二分期", installment: true, weekday: 2, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", min: 20000, amount: 2000, group: "best" },
+    { platform: "shopee", bank: "遠東", name: "指定日滿額", dates: ["2026-12-02", "2026-12-12", "2026-12-22"], registerEnd: "2026-12-23", min: 12121, amount: 1212, group: "best" },
+    { platform: "shopee", bank: "遠東", name: "快樂卡 5%", spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", rate: 0.05, cap: 300, group: "best" },
+    { platform: "shopee", bank: "滙豐", name: "分期刷刷樂", installment: true, spendStart: "2026-12-01", spendEnd: "2026-12-31", registerEnd: "2026-12-31", tiers: [[66000, 1500], [220000, 5500], [550000, 15000]], group: "stack" },
+  ];
+
+  function extraBankPlans(input, rules) {
+    if (!rules || !rules.banks) return [];
+    const shown = new Set(
+      ({ momo: ["富邦", "玉山", "國泰", "台新"], pchome: ["玉山", "國泰", "台新"], coupang: ["玉山", "國泰", "台新"], shopee: ["玉山", "國泰", "台新"] })[input.platform] || [],
+    );
+    return rules.banks.filter((bank) => !shown.has(bank)).map((bank) => {
+      const parts = [];
+      const registers = [];
+      const notes = ["這張卡只算這筆看得到的滿額禮和結帳現折。常態刷卡趴數這次沒有另外加總。累積門檻要這一筆自己就達到才算進去。"];
+      if (input.includeRegister) {
+        const hits = EXTRA_GIFTS.filter((gift) => gift.platform === input.platform && gift.bank === bank && giftOpen(gift, input.today))
+          .map((gift) => ({ gift, value: giftValue(gift, input.amount, input.installment) }))
+          .filter((row) => row.value > 0);
+        const best = hits.filter((row) => row.gift.group === "best").sort((a, b) => b.value - a.value)[0];
+        const stacked = hits.filter((row) => row.gift.group === "stack");
+        const chosen = stacked.concat(best ? [best] : []);
+        const caps = chosen.map((row) => row.gift.stackCap).filter((cap) => cap > 0);
+        let stackLeft = caps.length ? Math.min(...caps) : Infinity;
+        for (const row of chosen) {
+          const value = Math.min(row.value, stackLeft);
+          if (value <= 0) continue;
+          parts.push(part(row.gift.name, value, row.gift.kind || "cash", row.gift.name, row.gift.cap != null && row.value >= row.gift.cap));
+          registers.push(`${row.gift.name}：${row.gift.registerEnd ? `${row.gift.registerEnd} 前可登錄` : "結帳當下使用"}`);
+          if (Number.isFinite(stackLeft)) stackLeft -= value;
+        }
+      }
+      if (!parts.length) notes.push(input.includeRegister ? "今天這筆金額還沒碰到可算的滿額禮。" : "登錄禮已領過時，這張卡這次沒有另外加總的常態回饋。");
+      return plan(bank, input.amount, parts, notes, registers);
+    });
+  }
+
   function quotePlans(input) {
     const amount = Math.round(Number(input.amount) || 0);
     if (amount <= 0) return [];
@@ -340,7 +487,7 @@
     const builders = { momo: momoPlans, pchome: pchomePlans, coupang: coupangPlans, shopee: shopeePlans };
     const build = builders[input.platform];
     if (!build) return [];
-    let plans = build(payload);
+    let plans = build(payload).concat(extraBankPlans(payload, input.rules));
     if (input.platform === "momo") {
       const membership = input.membership || "none";
       plans = plans.map((item) => {
@@ -499,9 +646,9 @@
           `${base.today} 的規則還沒更新。每月 1 號會檢查規則檔，沒換成當月之前不算上個月的滿額。`;
         return;
       }
-      const openPlans = quotePlans({ ...base, includeRegister: true });
+      const openPlans = quotePlans({ ...base, includeRegister: true, rules });
       renderList(openList, openPlans);
-      renderList(standingList, quotePlans({ ...base, includeRegister: false }));
+      renderList(standingList, quotePlans({ ...base, includeRegister: false, rules }));
       renderBest(openPlans, base);
       document.getElementById("resultFoot").textContent =
         `${base.today} 的規則，規則檔 ${rules.month}，整理日 ${rules.updated}。登錄禮一個活動只能領一次。上限已算進回饋，碰到的會標出來。商品頁登記送的 mo點要過鑑賞期才入帳，當下不能折抵，所以沒有算進這次實付。`;
@@ -545,7 +692,7 @@
 
     const sharedAutorun = applySharedQuery();
 
-    fetch("rebate-rules.json?v=3")
+        fetch("rebate-rules.json?v=4")
       .then((res) => res.json())
       .then((data) => {
         rules = data;
@@ -582,6 +729,55 @@
 
   root.quotePlans = quotePlans;
   root.taipeiToday = taipeiToday;
-  if (typeof module !== "undefined" && module.exports) module.exports = { quotePlans, taipeiToday };
+  function shortcutText(amount, rules, today) {
+    const day = today || taipeiToday();
+    const base = {
+      platform: "momo",
+      amount,
+      upSelect: true,
+      taishinDebit: true,
+      cubeLevel: 2,
+      membership: "none",
+      today: day,
+      rulesMonth: rules && rules.month,
+      rules,
+    };
+    if (!rules || day.slice(0, 7) !== rules.month) {
+      return `${day} 的回饋規則還沒換成當月，先不算上個月的滿額。`;
+    }
+    const lines = [`momo 促銷價 ${Math.round(Number(amount) || 0).toLocaleString("zh-TW")}`];
+    for (const [label, installment] of [["一次付清", false], ["分期", true]]) {
+      const open = quotePlans({ ...base, installment, includeRegister: true })[0];
+      const standing = quotePlans({ ...base, installment, includeRegister: false })[0];
+      if (!open) continue;
+      lines.push(`${label}最優惠：${open.card}，實付後約 ${open.net.toLocaleString("zh-TW")}`);
+      if (open.memberships) {
+        lines.push(open.memberships.map((row) => `${row.label} ${row.net.toLocaleString("zh-TW")}`).join("　"));
+      }
+      if (standing) lines.push(`${label}若登錄禮已領過：${standing.card}，實付後約 ${standing.net.toLocaleString("zh-TW")}`);
+    }
+    lines.push("上限已算進回饋。商品頁登記送的 mo點沒有算進這次實付。");
+    return lines.join("\n");
+  }
+
+  function parseMomoPrice(text) {
+    const source = String(text || "");
+    const patterns = [
+      /"formContent"\s*:\s*"([\d,]+)元"/,
+      /"formPriceContent"\s*:\s*\{[\s\S]{0,180}?"price"\s*:\s*"([\d,]+)"/,
+      /促銷價[\s\S]{0,220}?\$\s*(?:<!--\s*-->)?\s*([\d,]{3,})/,
+      /"(?:promoPrice|salePrice|goodsPrice)"\s*:\s*"?([\d,]+)/,
+    ];
+    for (const pattern of patterns) {
+      const match = source.match(pattern);
+      const amount = match ? Number(match[1].replace(/,/g, "")) : 0;
+      if (amount >= 100) return amount;
+    }
+    return 0;
+  }
+
+  root.shortcutText = shortcutText;
+  root.parseMomoPrice = parseMomoPrice;
+  if (typeof module !== "undefined" && module.exports) module.exports = { quotePlans, taipeiToday, shortcutText, parseMomoPrice };
   if (typeof document !== "undefined" && document.getElementById("runBtn")) bind();
 })(typeof window !== "undefined" ? window : globalThis);

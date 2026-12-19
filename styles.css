@@ -1423,6 +1423,11 @@ tbody tr:hover {
   cursor: pointer;
 }
 
+.rebate-add {
+  display: inline-block;
+  text-decoration: none;
+}
+
 .rebate-result-title {
   margin: 16px 0 8px;
   font-size: 1rem;
