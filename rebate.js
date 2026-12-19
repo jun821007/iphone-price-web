@@ -1,5 +1,6 @@
 /* 2026-12 各平台回饋。首刷、新戶加碼不算。登錄禮只進「還沒領過」那一列。 */
 (function (root) {
+  const RULES_MONTH = "2026-12";
   const MONTH_END = "2026-12-31";
 
   function taipeiToday() {
@@ -24,6 +25,15 @@
     return money(cap == null ? raw : Math.min(raw, cap));
   }
 
+  function floorPct(amount, rate, cap) {
+    const raw = Math.floor(amount * rate);
+    return cap == null ? raw : Math.min(raw, cap);
+  }
+
+  function part(label, amount, kind, capText, capped) {
+    return { label, amount, kind, capText: capText || "", capped: Boolean(capped) };
+  }
+
   function bestTier(amount, tiers) {
     let best = 0;
     for (const [min, value] of tiers) {
@@ -33,9 +43,9 @@
   }
 
   function plan(card, amount, parts, notes, registers) {
-    const kept = parts.filter((part) => part.amount > 0);
-    const discount = kept.filter((part) => part.kind === "discount").reduce((sum, part) => sum + part.amount, 0);
-    const rebate = kept.filter((part) => part.kind !== "discount").reduce((sum, part) => sum + part.amount, 0);
+    const kept = parts.filter((row) => row.amount > 0);
+    const discount = kept.filter((row) => row.kind === "discount").reduce((sum, row) => sum + row.amount, 0);
+    const rebate = kept.filter((row) => row.kind !== "discount").reduce((sum, row) => sum + row.amount, 0);
     return {
       card,
       amount,
@@ -48,9 +58,26 @@
     };
   }
 
-  function unicardRate(installment, upSelect) {
-    if (installment) return upSelect ? 0.035 : 0.02;
-    return upSelect ? 0.045 : 0.03;
+  function unicardAddon(upSelect) {
+    return upSelect
+      ? { rate: 0.035, cap: 5000, capText: "UP選百大加碼月上限 5,000 點" }
+      : { rate: 0.02, cap: 1000, capText: "簡單選百大加碼月上限 1,000 點" };
+  }
+
+  function unicardParts(amount, installment, upSelect) {
+    const addon = unicardAddon(upSelect);
+    const rows = [];
+    if (!installment) {
+      rows.push(part("Unicard 基本 1%", pct(amount, 0.01), "epoint", "基本 1% 無上限，要帳單 e 化加自動扣繳", false));
+    }
+    rows.push(part(
+      installment ? "Unicard 分期百大加碼" : "Unicard 百大加碼",
+      pct(amount, addon.rate, addon.cap),
+      "epoint",
+      installment ? `${addon.capText}；分期沒有基本 1%` : addon.capText,
+      amount * addon.rate > addon.cap,
+    ));
+    return rows;
   }
 
   function cubeRate(installment, level) {
@@ -60,124 +87,140 @@
     return 0.03;
   }
 
+  function cubePart(amount, installment, level, creditLimit) {
+    const rate = cubeRate(installment, level);
+    const limit = Number(creditLimit) || 0;
+    if (installment) {
+      return part("分期只剩一般消費", pct(amount, rate), "tree", "分期不算玩數位，只剩 0.3%，這 0.3% 無上限", false);
+    }
+    const capSpend = limit > 0 ? limit + 500000 : 0;
+    const capText = limit > 0
+      ? `指定消費月上限是額度 ${limit.toLocaleString("zh-TW")} 加 50 萬，超過只剩 0.3%`
+      : "指定消費月上限是當日額度加 50 萬，超過只剩 0.3%。沒填額度，這筆先用完整趴數";
+    if (!capSpend || amount <= capSpend) {
+      return part("玩數位小樹點", pct(amount, rate), "tree", capText, false);
+    }
+    const reward = pct(capSpend, rate) + pct(amount - capSpend, 0.003);
+    return part("玩數位小樹點", reward, "tree", capText, true);
+  }
+
+  function taishinPart(amount, installment, debit, creditLimit) {
+    if (installment) {
+      return part("0 利率分期不回饋", 0, "taishin", "0 利率分期不回饋", false);
+    }
+    const rate = debit ? 0.033 : 0.013;
+    const limit = Number(creditLimit) || 0;
+    const capSpend = limit > 0 ? limit + 300000 : 0;
+    const capText = limit > 0
+      ? `加碼消費每期上限是永久額度 ${limit.toLocaleString("zh-TW")} 加 30 萬，超過只剩 0.3%`
+      : "加碼消費每期上限是永久額度加 30 萬，超過只剩 0.3%。沒填額度，這筆先用完整趴數";
+    if (!capSpend || amount <= capSpend) {
+      return part("數趣刷台新 Point", floorPct(amount, rate), "taishin", capText, false);
+    }
+    const reward = floorPct(capSpend, rate) + floorPct(amount - capSpend, 0.003);
+    return part("數趣刷台新 Point", reward, "taishin", capText, true);
+  }
+
   function momoPlans(input) {
-    const { amount, installment, upSelect, cubeLevel, today, includeRegister } = input;
+    const { amount, installment, upSelect, cubeLevel, cubeLimit, today, includeRegister } = input;
     const plans = [];
 
     const momoParts = [];
-    const momoNotes = ["mo幣 1 點 = 1 元，momo 結帳可全額抵。每期帳單上限 2,000，同帳單多台共用。"];
+    const momoNotes = ["mo幣 1 點 = 1 元，momo 結帳可全額抵。2026 年 10 月到 2027 年 1 月帳單，每期上限 2,000，同帳單多台共用。"];
     const momoRegs = [];
     if (!installment) {
-      momoParts.push({ label: "站內 mo幣 3%", amount: pct(amount, 0.03, 2000), kind: "momo" });
+      const coin = pct(amount, 0.03, 2000);
+      momoParts.push(part("站內 mo幣 3%", coin, "momo", "每期帳單上限 2,000 mo幣，約刷滿 66,667 就到頂", amount * 0.03 > 2000));
     } else {
       momoNotes.push("分期沒有這 3% mo幣。");
       if (includeRegister && inRange(today, "2026-12-10", MONTH_END)) {
         const bonus = bestTier(amount, [[10000, 700], [25000, 1800]]);
         if (bonus) {
-          momoParts.push({ label: "分期滿額刷卡金", amount: bonus, kind: "cash" });
+          momoParts.push(part("分期滿額刷卡金", bonus, "cash", "每戶一次，兩檻擇一", false));
           momoRegs.push("12/23 15:00 起登錄，限 200 名，兩檻擇一，每戶一次");
         }
       }
     }
     plans.push(plan("富邦 momo 卡", amount, momoParts, momoNotes, momoRegs));
 
-    const esunParts = [];
-    const esunNotes = ["玉山 e point 1 點 = 1 元。折未出帳最高 30%，拿去消費最高可折 100%。百大回饋月上限 5,000 點。"];
+    const esunParts = unicardParts(amount, installment, upSelect);
+    const esunNotes = ["玉山 e point 1 點 = 1 元。折未出帳最高 30%，拿去消費最高可折 100%。"];
     const esunRegs = [];
-    esunParts.push({
-      label: installment ? "Unicard 分期回饋" : "Unicard 百大回饋",
-      amount: pct(amount, unicardRate(installment, upSelect), 5000),
-      kind: "epoint",
-    });
     if (includeRegister && inRange(today, "2026-12-01", MONTH_END)) {
-      esunParts.push({ label: "全月 6% mo幣", amount: pct(amount, 0.06, 500), kind: "momo" });
+      const bonusCoin = pct(amount, 0.06, 500);
+      esunParts.push(part("全月 6% mo幣", bonusCoin, "momo", "整戶上限 500 mo幣", amount * 0.06 > 500));
       esunRegs.push("6% mo幣：12/30 10:00 登錄，限 3,000 名，整戶上限 500");
     }
     if (includeRegister && installment && inRange(today, "2026-12-16", MONTH_END) && amount >= 20000) {
-      esunParts.push({ label: "桃金日分期滿額", amount: 1500, kind: "epoint" });
+      esunParts.push(part("桃金日分期滿額", 1500, "epoint", "每戶一次，上限 1,500 點", false));
       esunRegs.push("桃金日：12/29 17:00 登錄，限 1,000 名，每戶一次");
     }
     plans.push(plan("玉山 Unicard", amount, esunParts, esunNotes, esunRegs));
 
-    const cubeParts = [{
-      label: installment ? "分期只剩一般消費" : "玩數位小樹點",
-      amount: pct(amount, cubeRate(installment, cubeLevel)),
-      kind: "tree",
-    }];
-    plans.push(plan("國泰 CUBE", amount, cubeParts, [
-      "小樹點 1 點 = 1 元，國泰指定通路折抵，不能換現金。玩數位要一次付清；分期只剩 0.3%。",
+    plans.push(plan("國泰 CUBE", amount, [cubePart(amount, installment, cubeLevel, cubeLimit)], [
+      "小樹點 1 點 = 1 元，國泰指定通路折抵，不能換現金。玩數位要一次付清。",
     ], []));
     return plans;
   }
 
   function pchomePlans(input) {
-    const { amount, installment, cubeLevel, taishinDebit, today, includeRegister } = input;
+    const { amount, installment, cubeLevel, cubeLimit, taishinDebit, taishinLimit, today, includeRegister } = input;
     const plans = [];
 
-    plans.push(plan("國泰 CUBE", amount, [{
-      label: installment ? "分期只剩一般消費" : "玩數位小樹點",
-      amount: pct(amount, cubeRate(installment, cubeLevel)),
-      kind: "tree",
-    }], [
-      "小樹點 1 點 = 1 元。購物車裡有儲值或電子票券，整筆只剩 0.3%。分期只剩 0.3%。",
+    plans.push(plan("國泰 CUBE", amount, [cubePart(amount, installment, cubeLevel, cubeLimit)], [
+      "小樹點 1 點 = 1 元。購物車裡有儲值或電子票券，整筆只剩 0.3%。",
     ], []));
 
     const esunParts = [];
     const esunRegs = [];
-    const esunNotes = ["PChome 不在 Unicard 百大電商名單，這裡用 U Bear 網購回饋，不算 4.5%。刷卡金是帳單折抵。"];
+    const esunNotes = ["PChome 不在 Unicard 百大電商名單，這裡用 U Bear 網購回饋。刷卡金是帳單折抵。"];
     if (!installment) {
-      esunParts.push({ label: "U Bear 網購刷卡金 3%", amount: pct(amount, 0.03), kind: "cash" });
+      esunParts.push(part("U Bear 基本刷卡金 1%", floorPct(amount, 0.01), "cash", "基本 1% 無上限，要電子帳單加自動扣繳", false));
+      const addon = floorPct(amount, 0.02, 150);
+      esunParts.push(part("U Bear 網路加碼 2%", addon, "cash", "加碼 2% 每期上限 150，約刷滿 7,500 就到頂", amount * 0.02 > 150));
     } else {
-      esunParts.push({ label: "U Bear 分期網購加碼", amount: pct(amount, 0.02, 150), kind: "cash" });
+      const addon = floorPct(amount, 0.02, 150);
+      esunParts.push(part("U Bear 分期網路加碼 2%", addon, "cash", "分期沒有基本 1%；加碼每期上限 150", amount * 0.02 > 150));
     }
     if (includeRegister && inRange(today, "2026-12-14", MONTH_END)) {
       const bonus = installment
         ? bestTier(amount, [[12000, 900], [30000, 2000]])
         : bestTier(amount, [[12000, 900]]);
       if (bonus) {
-        esunParts.push({ label: "24 力會員日", amount: bonus, kind: "epoint" });
+        esunParts.push(part("24 力會員日", bonus, "epoint", "每戶擇優一次", false));
         esunRegs.push("24 力：12/29 14:00 登錄，限 1,000 名，每戶擇優一次");
       }
     }
     if (includeRegister && installment && amount >= 60000 && inRange(today, "2026-12-01", MONTH_END)) {
-      esunParts.push({ label: "全月累積分期", amount: 2000, kind: "epoint" });
+      esunParts.push(part("全月累積分期", 2000, "epoint", "每戶一次，上限 2,000 點", false));
       esunRegs.push("累積分期滿 6 萬：只能 12/31 14:00–23:59 登錄，限 300 名。這一筆自己就要滿 6 萬才算進去");
     }
     plans.push(plan("玉山 U Bear", amount, esunParts, esunNotes, esunRegs));
 
-    const taishinRate = installment ? 0 : (taishinDebit ? 0.033 : 0.013);
-    plans.push(plan("台新 Richart 數趣刷", amount, [{
-      label: installment ? "0 利率分期不回饋" : "數趣刷台新 Point",
-      amount: pct(amount, taishinRate),
-      kind: "taishin",
-    }], [
+    plans.push(plan("台新 Richart 數趣刷", amount, [taishinPart(amount, installment, taishinDebit, taishinLimit)], [
       "台新 Point 兩年效期，到 Richart Life 兌換，不能折現。沒設帳戶扣繳只有 1.3%。",
     ], []));
     return plans;
   }
 
   function coupangPlans(input) {
-    const { amount, installment, upSelect, cubeLevel, taishinDebit, today, includeRegister } = input;
+    const { amount, installment, upSelect, cubeLevel, cubeLimit, taishinDebit, taishinLimit, today, includeRegister } = input;
     const plans = [];
     const rocket = "只算火箭速配。火箭跨境、酷澎商城不算，跨境還會另收國外交易服務費。";
 
-    const esunParts = [{
-      label: installment ? "Unicard 分期回饋" : "Unicard 百大回饋",
-      amount: pct(amount, unicardRate(installment, upSelect), 5000),
-      kind: "epoint",
-    }];
+    const esunParts = unicardParts(amount, installment, upSelect);
     const esunRegs = [];
     if (includeRegister && inRange(today, "2026-12-01", MONTH_END)) {
       if (amount >= 10000) {
-        esunParts.push({ label: "全月累積 6%", amount: pct(amount, 0.06, 1200), kind: "epoint" });
+        esunParts.push(part("全月累積 6%", pct(amount, 0.06, 1200), "epoint", "滿 1 萬這檔上限 1,200 點", amount * 0.06 > 1200));
         esunRegs.push("全月累積：12/24 與 12/28 各開一波登錄。這一筆自己滿 1 萬才用 6%");
       } else if (amount >= 4000) {
-        esunParts.push({ label: "全月累積 4%", amount: pct(amount, 0.04, 300), kind: "epoint" });
+        esunParts.push(part("全月累積 4%", pct(amount, 0.04, 300), "epoint", "滿 4,000 這檔上限 300 點", amount * 0.04 > 300));
         esunRegs.push("全月累積：12/24 與 12/28 各開一波登錄。這一筆自己滿 4,000 才用 4%");
       }
     }
     if (includeRegister && installment && inRange(today, "2026-12-14", MONTH_END) && amount >= 38000) {
-      esunParts.push({ label: "年末分期滿額", amount: 1600, kind: "epoint" });
+      esunParts.push(part("年末分期滿額", 1600, "epoint", "每戶一次，上限 1,600 點", false));
       esunRegs.push("分期滿 3.8 萬：12/29 13:00 登錄，限 500 名");
     }
     plans.push(plan("玉山 Unicard", amount, esunParts, [
@@ -185,16 +228,12 @@
       rocket,
     ], esunRegs));
 
-    const cubeParts = [{
-      label: installment ? "分期只剩一般消費" : "玩數位小樹點",
-      amount: pct(amount, cubeRate(installment, cubeLevel)),
-      kind: "tree",
-    }];
+    const cubeParts = [cubePart(amount, installment, cubeLevel, cubeLimit)];
     const cubeRegs = [];
     if (includeRegister && inRange(today, "2026-12-01", MONTH_END)) {
       const bonus = installment && amount >= 20000 ? 1100 : (amount >= 5000 ? 150 : 0);
       if (bonus) {
-        cubeParts.push({ label: "全月滿額小樹點", amount: bonus, kind: "tree" });
+        cubeParts.push(part("全月滿額小樹點", bonus, "tree", "每戶一次，兩檻擇一", false));
         cubeRegs.push("12/23 16:00 登錄，限 4,500 名，兩檻擇一");
       }
     }
@@ -203,40 +242,34 @@
       rocket,
     ], cubeRegs));
 
-    const taishinRate = installment ? 0 : (taishinDebit ? 0.033 : 0.013);
-    plans.push(plan("台新 Richart 數趣刷", amount, [{
-      label: installment ? "0 利率分期不回饋" : "數趣刷台新 Point",
-      amount: pct(amount, taishinRate),
-      kind: "taishin",
-    }], ["台新 Point 兩年效期，不能折現。", rocket], []));
+    plans.push(plan("台新 Richart 數趣刷", amount, [taishinPart(amount, installment, taishinDebit, taishinLimit)], [
+      "台新 Point 兩年效期，不能折現。",
+      rocket,
+    ], []));
     return plans;
   }
 
   function shopeePlans(input) {
-    const { amount, installment, upSelect, cubeLevel, taishinDebit, directShop, today, includeRegister } = input;
+    const { amount, installment, upSelect, cubeLevel, cubeLimit, taishinDebit, taishinLimit, directShop, today, includeRegister } = input;
     const plans = [];
 
     const esunParts = [];
     const esunRegs = [];
     let discountBase = amount;
     if (includeRegister && directShop && amount >= 999 && inRange(today, "2026-12-01", MONTH_END)) {
-      esunParts.push({ label: "直營滿 999 現折", amount: 100, kind: "discount" });
+      esunParts.push(part("直營滿 999 現折", 100, "discount", "每戶一次，全月限量 10,000 名", false));
       esunRegs.push("直營現折：每戶一次，全月限量，結帳當下要有折到");
       discountBase = amount - 100;
     }
-    esunParts.push({
-      label: installment ? "Unicard 分期回饋" : "Unicard 百大回饋",
-      amount: pct(discountBase, unicardRate(installment, upSelect), 5000),
-      kind: "epoint",
-    });
+    esunParts.push(...unicardParts(discountBase, installment, upSelect));
     if (includeRegister && inRange(today, "2026-12-01", MONTH_END) && discountBase >= 5000) {
-      esunParts.push({ label: "全月滿額", amount: 300, kind: "epoint" });
+      esunParts.push(part("全月滿額", 300, "epoint", "每戶一次，上限 300 點", false));
       esunRegs.push("全月滿 5,000：12/30 17:00 登錄，限 2,000 名");
     }
     if (includeRegister && installment && inRange(today, "2026-12-16", MONTH_END)) {
       const bonus = bestTier(amount, [[15000, 800], [30000, 1800]]);
       if (bonus) {
-        esunParts.push({ label: "狂購日分期滿額", amount: bonus, kind: "epoint" });
+        esunParts.push(part("狂購日分期滿額", bonus, "epoint", "每戶一次，兩檻擇一", false));
         esunRegs.push("狂購日：12/31 17:00 登錄，限 1,200 名，兩檻擇一");
       }
     }
@@ -244,38 +277,37 @@
       "玉山 e point 1 點 = 1 元。折未出帳最高 30%，拿去消費最高可折 100%。",
     ], esunRegs));
 
-    const coParts = [{
-      label: "聯名卡蝦幣，商城最高",
-      amount: pct(amount, 0.04),
-      kind: "shopee",
-    }];
+    const mallRate = amount >= 3000 ? 0.04 : 0.03;
+    const coParts = [part(
+      mallRate === 0.04 ? "聯名卡蝦幣，商城最高" : "聯名卡蝦幣，商城未滿 3,000",
+      pct(amount, mallRate),
+      "shopee",
+      "國泰全站加碼帳單年度上限 20,000 蝦幣；當月累積未滿 3,000 時國泰只給 1%",
+      false,
+    )];
     const coRegs = [];
-    const coNotes = ["蝦幣只能在蝦皮折抵，大約 3 個月，不能當現金。4% 是商城最高，依帳戶等級，一般賣場較低。"];
+    const coNotes = ["蝦幣只能在蝦皮折抵，大約 3 個月，不能當現金。4% 是商城、且當月累積滿 3,000 的最高值。"];
     if (includeRegister && inRange(today, "2026-12-01", MONTH_END)) {
       const coin = installment && amount >= 15000 ? 2700 : (amount >= 6500 ? 650 : 0);
       const cathayOnce = inRange(today, "2026-12-16", MONTH_END)
         ? (installment && amount >= 20000 ? 1500 : (amount >= 5000 ? 200 : 0))
         : 0;
       if (coin >= cathayOnce && coin > 0) {
-        coParts.push({ label: "全月加碼蝦幣", amount: coin, kind: "shopee" });
+        coParts.push(part("全月加碼蝦幣", coin, "shopee", "每戶一次，上限 2,700 蝦幣", false));
         coRegs.push("全月加碼登錄只開 12/18 16:00–23:59。沒登到就沒有。與全卡友滿額擇優");
       } else if (cathayOnce > 0) {
-        coParts.push({ label: "狂購盛典刷卡金", amount: cathayOnce, kind: "cash" });
+        coParts.push(part("狂購盛典刷卡金", cathayOnce, "cash", "每戶一次，兩檻擇一", false));
         coRegs.push("狂購盛典：12/28 16:00 登錄，限 3,000 名。與聯名卡全月加碼擇優");
       }
     }
     plans.push(plan("國泰蝦皮聯名卡", amount, coParts, coNotes, coRegs));
 
-    const cubeParts = [{
-      label: installment ? "分期只剩一般消費" : "玩數位小樹點",
-      amount: pct(amount, cubeRate(installment, cubeLevel)),
-      kind: "tree",
-    }];
+    const cubeParts = [cubePart(amount, installment, cubeLevel, cubeLimit)];
     const cubeRegs = [];
     if (includeRegister && inRange(today, "2026-12-16", MONTH_END)) {
       const bonus = installment && amount >= 20000 ? 1500 : (amount >= 5000 ? 200 : 0);
       if (bonus) {
-        cubeParts.push({ label: "狂購盛典小樹點", amount: bonus, kind: "tree" });
+        cubeParts.push(part("狂購盛典小樹點", bonus, "tree", "每戶一次，兩檻擇一", false));
         cubeRegs.push("12/28 16:00 登錄，限 3,000 名。一次付清才能跟玩數位疊加");
       }
     }
@@ -283,24 +315,50 @@
       "小樹點 1 點 = 1 元。玩數位要一次付清；分期只剩 0.3%，滿額小樹點仍可另外登錄。",
     ], cubeRegs));
 
-    const taishinRate = installment ? 0 : (taishinDebit ? 0.033 : 0.013);
-    plans.push(plan("台新 Richart 數趣刷", amount, [{
-      label: installment ? "0 利率分期不回饋" : "數趣刷台新 Point",
-      amount: pct(amount, taishinRate),
-      kind: "taishin",
-    }], ["台新 Point 兩年效期，不能折現。"], []));
+    plans.push(plan("台新 Richart 數趣刷", amount, [taishinPart(amount, installment, taishinDebit, taishinLimit)], [
+      "台新 Point 兩年效期，不能折現。",
+    ], []));
     return plans;
+  }
+
+  function membershipRows(amount, net) {
+    const vip = pct(amount, 0.04, 600);
+    return [
+      { id: "none", label: "沒會員", extra: 0, net, note: "只有信用卡回饋" },
+      { id: "mopro", label: "moPro", extra: 0, net, note: "這筆不加趴。每月固定 50 mo點，不跟這一筆走" },
+      { id: "vip", label: "moPro VIP", extra: vip, net: net - vip, note: vip < amount * 0.04 ? "4% mo幣，這筆已碰到月上限 600" : "4% mo幣，月上限 600、年上限 7,200" },
+    ];
   }
 
   function quotePlans(input) {
     const amount = Math.round(Number(input.amount) || 0);
     if (amount <= 0) return [];
     const today = input.today || taipeiToday();
+    const rulesMonth = input.rulesMonth || RULES_MONTH;
+    if (today.slice(0, 7) !== rulesMonth) return [];
     const payload = { ...input, amount, today };
     const builders = { momo: momoPlans, pchome: pchomePlans, coupang: coupangPlans, shopee: shopeePlans };
     const build = builders[input.platform];
     if (!build) return [];
-    return build(payload).sort((a, b) => a.net - b.net || b.rebate - a.rebate);
+    let plans = build(payload);
+    if (input.platform === "momo") {
+      const membership = input.membership || "none";
+      plans = plans.map((item) => {
+        const rows = membershipRows(amount, item.net);
+        const chosen = rows.find((row) => row.id === membership) || rows[0];
+        const vipPart = chosen.extra
+          ? [part("moPro VIP 4% mo幣", chosen.extra, "momo", "月上限 600、年上限 7,200", amount * 0.04 > 600)]
+          : [];
+        return {
+          ...item,
+          rebate: item.rebate + chosen.extra,
+          net: chosen.net,
+          parts: item.parts.concat(vipPart),
+          memberships: rows,
+        };
+      });
+    }
+    return plans.sort((a, b) => a.net - b.net || b.rebate - a.rebate);
   }
 
   const KIND_LABEL = {
@@ -319,8 +377,12 @@
       return;
     }
     target.innerHTML = plans.map((item, index) => {
-      const parts = item.parts.map((part) =>
-        `<li>${part.label}：${part.amount.toLocaleString("zh-TW")}（${KIND_LABEL[part.kind] || part.kind}）</li>`
+      const parts = item.parts.map((row) => {
+        const cap = row.capText ? `，上限：${row.capText}${row.capped ? "，這筆已碰到上限" : ""}` : "";
+        return `<li>${row.label}：${row.amount.toLocaleString("zh-TW")}（${KIND_LABEL[row.kind] || row.kind}${cap}）</li>`;
+      }).join("");
+      const members = (item.memberships || []).map((row) =>
+        `<li>${row.label}：實付後約 ${row.net.toLocaleString("zh-TW")}。${row.note}</li>`
       ).join("");
       const regs = item.registers.map((text) => `<li>${text}</li>`).join("");
       const notes = item.notes.map((text) => `<li>${text}</li>`).join("");
@@ -331,10 +393,20 @@
         </header>
         <p>現折 ${item.discount.toLocaleString("zh-TW")}　回饋 ${item.rebate.toLocaleString("zh-TW")}</p>
         <ul>${parts}</ul>
+        ${members ? `<p class="rebate-reg">會員價</p><ul>${members}</ul>` : ""}
         ${regs ? `<p class="rebate-reg">要登錄</p><ul>${regs}</ul>` : ""}
         <ul class="rebate-notes">${notes}</ul>
       </article>`;
     }).join("");
+  }
+
+  function registerStatus(row, today) {
+    if (row.spendStart && today < row.spendStart) return "消費日還沒到";
+    if (row.registerEnd && today > row.registerEnd) return "登錄已截止";
+    if (row.spendEnd && today > row.spendEnd) return "消費日已過，只適用已刷的單";
+    if (row.registerStart && today < row.registerStart) return "登錄還沒開";
+    if (!row.registerStart && !row.registerEnd) return "免登錄";
+    return "現在可以登錄";
   }
 
   function bind() {
@@ -343,7 +415,9 @@
     const standingList = document.getElementById("standingList");
     const resultCard = document.getElementById("resultCard");
     const directWrap = document.getElementById("directWrap");
+    const memberWrap = document.getElementById("memberWrap");
     let platform = "momo";
+    let rules = null;
 
     function current() {
       return {
@@ -354,20 +428,88 @@
         taishinDebit: document.getElementById("taishinDebit").checked,
         directShop: document.getElementById("directShop").checked,
         cubeLevel: Number(document.getElementById("cubeLevel").value),
+        cubeLimit: document.getElementById("cubeLimit").value,
+        taishinLimit: document.getElementById("taishinLimit").value,
+        membership: document.getElementById("membership").value,
         today: taipeiToday(),
+        rulesMonth: rules ? rules.month : "",
       };
+    }
+
+    function rulesStale(today) {
+      return !rules || rules.month !== today.slice(0, 7);
+    }
+
+    function renderRegisters() {
+      const box = document.getElementById("registerList");
+      if (!rules) {
+        box.innerHTML = '<p class="muted">登錄資料還沒載入。</p>';
+        return;
+      }
+      const today = taipeiToday();
+      const groups = [
+        ["momo", "momo"],
+        ["pchome", "PChome"],
+        ["coupang", "酷澎"],
+        ["shopee", "蝦皮"],
+      ];
+      box.innerHTML = groups.map(([id, label]) => {
+        const rows = (rules.registrations || []).filter((row) => row.platform === id);
+        const body = rows.map((row) => `<article class="rebate-plan">
+          <header><strong>${row.bank} · ${row.name}</strong><span>${registerStatus(row, today)}</span></header>
+          <ul>
+            <li>消費：${row.spend}</li>
+            <li>登錄：${row.register}</li>
+            <li>名額：${row.quota}</li>
+            <li>條件：${row.condition}</li>
+          </ul>
+        </article>`).join("");
+        return `<h2 class="rebate-result-title">${label}</h2>${body}`;
+      }).join("");
     }
 
     function run() {
       const base = current();
       resultCard.hidden = false;
+      if (!rules) {
+        openList.innerHTML = "";
+        standingList.innerHTML = "";
+        document.getElementById("resultFoot").textContent = "規則檔還沒載入，先重新整理。";
+        return;
+      }
+      if (rulesStale(base.today)) {
+        openList.innerHTML = "";
+        standingList.innerHTML = "";
+        document.getElementById("resultFoot").textContent =
+          `${base.today} 的規則還沒更新。每月 1 號會檢查規則檔，沒換成當月之前不算上個月的滿額。`;
+        return;
+      }
       renderList(openList, quotePlans({ ...base, includeRegister: true }));
       renderList(standingList, quotePlans({ ...base, includeRegister: false }));
-      const stale = base.today < "2026-12-01" || base.today > "2026-12-31";
-      document.getElementById("resultFoot").textContent = stale
-        ? `${base.today} 已不在 2026 年 12 月，這頁的滿額活動不能再用。`
-        : `${base.today} 的規則。登錄禮一個活動只能領一次，所以上面那列不能每台都加。蝦幣、台新 Point 有使用範圍，排序仍用面額，旁邊有標種類。`;
+      document.getElementById("resultFoot").textContent =
+        `${base.today} 的規則，規則檔 ${rules.month}，整理日 ${rules.updated}。登錄禮一個活動只能領一次。上限已算進回饋，碰到的會標出來。`;
     }
+
+    document.getElementById("viewTabs").addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-view]");
+      if (!btn) return;
+      const view = btn.dataset.view;
+      document.querySelectorAll("#viewTabs .tab").forEach((el) => el.classList.toggle("active", el === btn));
+      document.getElementById("calcView").hidden = view !== "calc";
+      document.getElementById("registerView").hidden = view !== "register";
+      resultCard.hidden = view !== "calc" || resultCard.dataset.ready !== "1";
+      if (view === "register") renderRegisters();
+    });
+
+    fetch("rebate-rules.json?v=2")
+      .then((res) => res.json())
+      .then((data) => {
+        rules = data;
+        renderRegisters();
+      })
+      .catch(() => {
+        rules = null;
+      });
 
     document.getElementById("platformTabs").addEventListener("click", (event) => {
       const btn = event.target.closest("[data-platform]");
@@ -375,11 +517,18 @@
       platform = btn.dataset.platform;
       document.querySelectorAll("#platformTabs .tab").forEach((el) => el.classList.toggle("active", el === btn));
       directWrap.hidden = platform !== "shopee";
+      memberWrap.hidden = platform !== "momo";
       if (!resultCard.hidden) run();
     });
-    document.getElementById("runBtn").addEventListener("click", run);
+    document.getElementById("runBtn").addEventListener("click", () => {
+      resultCard.dataset.ready = "1";
+      run();
+    });
     amountInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") run();
+      if (event.key === "Enter") {
+        resultCard.dataset.ready = "1";
+        run();
+      }
     });
   }
 

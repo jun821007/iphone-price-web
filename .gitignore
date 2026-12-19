@@ -8,3 +8,6 @@ Thumbs.db
 
 # Local Netlify folder
 .netlify
+
+# 每月 1 號本機檢查結果，線上頁面自己對規則檔月份
+rebate-month-status.json

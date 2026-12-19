@@ -1456,6 +1456,12 @@ tbody tr:hover {
   font-size: 0.85rem;
 }
 
+.rebate-plan header span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
 .chart-page-title {
   margin: 0;
   font-size: 1.2rem;

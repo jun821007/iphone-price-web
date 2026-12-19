@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="回饋計算" />
   <title>回饋計算 · 報價查詢</title>
   <link rel="icon" href="favicon.ico" sizes="any" />
-  <link rel="stylesheet" href="styles.css?v=51" />
+  <link rel="stylesheet" href="styles.css?v=52" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="auth-gate.js?v=8"></script>
@@ -26,7 +26,14 @@
     </header>
 
     <section class="card rebate-form">
-      <p class="rebate-lead">填刷卡金額，排出這家現在回饋最大的刷法。首刷、新戶加碼不算。規則依 2026 年 12 月公告，過期的檔期不會算進去。</p>
+      <p class="rebate-lead">填刷卡金額，排出這家現在回饋最大的刷法。首刷、新戶加碼不算。各銀行上限會算進回饋並顯示。規則依 2026 年 12 月公告。</p>
+      <div class="rebate-platforms" id="viewTabs" role="tablist">
+        <button type="button" class="tab active" data-view="calc">計算</button>
+        <button type="button" class="tab" data-view="register">登錄禮統整</button>
+      </div>
+    </section>
+
+    <section class="card rebate-form" id="calcView">
       <div class="rebate-platforms" id="platformTabs" role="tablist">
         <button type="button" class="tab active" data-platform="momo">momo</button>
         <button type="button" class="tab" data-platform="pchome">PChome</button>
@@ -52,7 +59,27 @@
           <option value="1">Level 1（玩數位 2%）</option>
         </select>
       </label>
+      <div id="memberWrap">
+        <label class="rebate-field">momo 會員
+          <select id="membership">
+            <option value="none" selected>沒會員</option>
+            <option value="mopro">moPro</option>
+            <option value="vip">moPro VIP</option>
+          </select>
+        </label>
+      </div>
+      <label class="rebate-field">國泰永久額度（選填，用來算玩數位上限）
+        <input id="cubeLimit" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 200000" />
+      </label>
+      <label class="rebate-field">台新永久額度（選填，用來算數趣刷上限）
+        <input id="taishinLimit" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 200000" />
+      </label>
       <button type="button" class="rebate-run" id="runBtn">計算</button>
+    </section>
+
+    <section class="card" id="registerView" hidden>
+      <p class="rebate-lead">四家平台、各銀行的登錄時間、門檻和名額。消費日已過的仍列出來，方便對已經刷過的單。</p>
+      <div id="registerList"></div>
     </section>
 
     <section class="card" id="resultCard" hidden>
@@ -63,6 +90,6 @@
       <p class="rebate-foot" id="resultFoot"></p>
     </section>
   </div>
-  <script src="rebate.js?v=1"></script>
+  <script src="rebate.js?v=2"></script>
 </body>
 </html>
