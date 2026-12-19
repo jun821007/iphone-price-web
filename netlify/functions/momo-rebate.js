@@ -12,6 +12,10 @@ function reply(statusCode, body) {
   };
 }
 
+function readAmount(value) {
+  return Math.round(Number(String(value || "").replace(/,/g, "")) || 0);
+}
+
 async function priceFromUrl(url) {
   const response = await fetch(url, {
     redirect: "follow",
@@ -26,7 +30,7 @@ async function priceFromUrl(url) {
 
 exports.handler = async (event) => {
   const query = event.queryStringParameters || {};
-  let amount = Math.round(Number(query.amount) || 0);
+  let amount = readAmount(query.amount);
   if (!amount && query.url) {
     try {
       amount = await priceFromUrl(query.url);
