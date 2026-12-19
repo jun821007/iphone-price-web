@@ -1470,6 +1470,16 @@ tbody tr:hover {
   line-height: 1.45;
 }
 
+.rebate-steps {
+  padding-left: 1.2em;
+  line-height: 1.55;
+}
+
+.rebate-steps code {
+  word-break: break-all;
+  font-size: 0.82rem;
+}
+
 .chart-page-title {
   margin: 0;
   font-size: 1.2rem;

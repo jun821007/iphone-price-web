@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a2744" />
+  <title>momo 分享捷徑 · 回饋計算</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="styles.css?v=54" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="auth-gate.js?v=8"></script>
+</head>
+<body>
+  <div class="page rebate-page">
+    <header class="header">
+      <h1 class="chart-page-title">momo 分享捷徑</h1>
+      <nav class="header-nav">
+        <a class="admin-link" href="rebate.html">回饋計算</a>
+        <a class="admin-link" href="index.html">報價查詢</a>
+      </nav>
+    </header>
+
+    <section class="card">
+      <p class="rebate-lead">在 momo 商品頁按分享，再選這個捷徑。它會帶入促銷價，算出含銀行登錄禮、回饋上限的實付，並同時列出沒會員、moPro、moPro VIP。商品頁登記送的 mo點要過鑑賞期才入帳，當下不能折抵，所以不算進這次實付。</p>
+      <p class="rebate-lead">請在 iPhone 的「捷徑」App 建立一次。建好後，momo 分享選單就會出現「momo回饋」。</p>
+      <ol class="rebate-steps">
+        <li>打開「捷徑」，按右上角加號。</li>
+        <li>名稱改成「momo回饋」。</li>
+        <li>點捷徑名稱，打開「在分享工作表中顯示」。接收類型勾選 URL 和文字。</li>
+        <li>加入「要求輸入」，提示寫「促銷價」，輸入類型選數字。</li>
+        <li>加入「從選單中選擇」，選項寫「一次付清」和「分期」。</li>
+        <li>在「一次付清」底下先加「文字」，內容如下，其中數字改插「要求輸入」：<br /><code>https://price-web821007.netlify.app/rebate.html?platform=momo&amp;amount=促銷價&amp;pay=lump&amp;autorun=1</code><br />再加「打開 URL」，網址選剛剛那段文字。</li>
+        <li>在「分期」底下同樣加「文字」和「打開 URL」，只把 <code>pay=lump</code> 改成 <code>pay=installment</code>。</li>
+        <li>第一次打開時先登入報價網頁。之後在 momo 按分享，再按「momo回饋」，就會看到紅字結果。</li>
+      </ol>
+      <p class="rebate-lead">momo 有時會擋自動讀價，所以促銷價先手動確認。你截圖那支 S25 Ultra 當時寫 30,000，但 12/20 22:00 的限時搶購還沒開始；要以分享當下畫面上的促銷價為準。</p>
+    </section>
+  </div>
+</body>
+</html>

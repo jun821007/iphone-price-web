@@ -498,7 +498,7 @@
       renderList(standingList, quotePlans({ ...base, includeRegister: false }));
       renderBest(openPlans, base);
       document.getElementById("resultFoot").textContent =
-        `${base.today} 的規則，規則檔 ${rules.month}，整理日 ${rules.updated}。登錄禮一個活動只能領一次。上限已算進回饋，碰到的會標出來。`;
+        `${base.today} 的規則，規則檔 ${rules.month}，整理日 ${rules.updated}。登錄禮一個活動只能領一次。上限已算進回饋，碰到的會標出來。商品頁登記送的 mo點要過鑑賞期才入帳，當下不能折抵，所以沒有算進這次實付。`;
     }
 
     document.getElementById("viewTabs").addEventListener("click", (event) => {
@@ -520,11 +520,34 @@
       renderRegisters();
     });
 
+    function applySharedQuery() {
+      const query = new URLSearchParams(location.search);
+      const amount = query.get("amount");
+      if (!amount) return false;
+      platform = query.get("platform") || "momo";
+      amountInput.value = amount;
+      document.querySelectorAll("#platformTabs .tab").forEach((el) => {
+        el.classList.toggle("active", el.dataset.platform === platform);
+      });
+      directWrap.hidden = platform !== "shopee";
+      memberWrap.hidden = platform !== "momo";
+      const pay = query.get("pay") === "installment" ? "installment" : "lump";
+      document.querySelector(`input[name="pay"][value="${pay}"]`).checked = true;
+      if (query.get("membership")) document.getElementById("membership").value = query.get("membership");
+      return query.get("autorun") === "1";
+    }
+
+    const sharedAutorun = applySharedQuery();
+
     fetch("rebate-rules.json?v=2")
       .then((res) => res.json())
       .then((data) => {
         rules = data;
         renderRegisters();
+        if (sharedAutorun) {
+          resultCard.dataset.ready = "1";
+          run();
+        }
       })
       .catch(() => {
         rules = null;
