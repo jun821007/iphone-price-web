@@ -26,12 +26,10 @@ let availableDates = [];
 let currentDate = "";
 let rows = [];
 
-function initClient() {
+async function initClient() {
   if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) throw new Error("請設定 config.js");
-  // RLS 只開放 anon，資料查詢不能帶登入 session，否則會變成 authenticated 而查不到
-  supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ipw-anon-data" },
-  });
+  await window.requirePriceLogin();
+  supabaseClient = window.createPriceDataClient();
 }
 
 function money(v) {
@@ -204,7 +202,7 @@ async function goTo(day) {
 
 async function main() {
   try {
-    initClient();
+    await initClient();
     await loadDates();
     if (!availableDates.length) {
       supplyStatus.textContent = "還沒有資料（每晚 22:00 產生）";

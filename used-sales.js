@@ -60,11 +60,10 @@ function ensureConfig() {
     throw new Error("config.js 還是範例文字");
 }
 
-function initClient() {
+async function initClient() {
   ensureConfig();
-  supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ipw-anon-data" },
-  });
+  await window.requirePriceLogin();
+  supabaseClient = window.createPriceDataClient();
 }
 
 function taipeiToday() {
@@ -374,7 +373,7 @@ usedQuoteModal?.addEventListener("click", (event) => {
 
 async function boot() {
   try {
-    initClient();
+    await initClient();
     monthStart = currentMonth();
     await refresh();
   } catch (error) {

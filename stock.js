@@ -1,7 +1,7 @@
 /** 新機庫存：唯讀 in stock 後端 /api/price-web/newphone-stock（Google 試算表「新機庫存」）。
  *  列出庫存中與客訂中，同一規格放同一組；已售出不顯示。客訂中仍計入台數與成本。
  *  驗證用本站 Supabase 登入的 access_token；Supabase 專案或 anon key 換了要通知 in stock 一起改。
- *  建議同行售價另用 anon client 讀 quote_ticks（不帶登入 session），取台北時間今天與昨天的新機與配件同行賣價。 */
+ *  建議同行售價用登入後的 token 讀 quote_ticks，取台北時間今天與昨天的新機與配件同行賣價。 */
 const OWN_LABEL = "自有";
 const ALL_VALUE = "__all__";
 const OWNER_STORAGE_KEY = "ipw-stock-owner";
@@ -305,16 +305,12 @@ function render() {
   stockStatus.textContent = quoteUnavailable ? "建議同行售價暫時讀不到" : "";
 }
 
-function initQuoteClient() {
+async function initQuoteClient() {
   if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY || !window.supabase?.createClient) {
     throw new Error("請設定 config.js");
   }
-  if (!quoteClient) {
-    // RLS 只開放 anon，資料查詢不能帶登入 session，否則會變成 authenticated 而查不到
-    quoteClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ipw-anon-data" },
-    });
-  }
+  await window.requirePriceLogin();
+  if (!quoteClient) quoteClient = window.createPriceDataClient();
   return quoteClient;
 }
 
@@ -343,7 +339,7 @@ async function fetchNewTicks(client, yesterday, today) {
 async function loadSuggestedPrices() {
   const today = taipeiToday();
   const yesterday = addCalendarDays(today, -1);
-  const ticks = await fetchNewTicks(initQuoteClient(), yesterday, today);
+  const ticks = await fetchNewTicks(await initQuoteClient(), yesterday, today);
   return buildSuggestedPrices(ticks, yesterday, today);
 }
 

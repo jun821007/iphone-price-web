@@ -177,11 +177,9 @@ function table(name) {
   return fallbacks[name] || name;
 }
 
-function initClient() {
-  // RLS 只開放 anon，資料查詢不能帶登入 session，否則會變成 authenticated 而查不到
-  supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ipw-anon-data" },
-  });
+async function initClient() {
+  await window.requirePriceLogin();
+  supabaseClient = window.createPriceDataClient();
 }
 
 function escapeHtml(value) {
@@ -1210,7 +1208,7 @@ async function rejectBuyDemandPending(rowId) {
 
 async function initAdmin() {
   try {
-    initClient();
+    await initClient();
     if (autoApproveLearned) {
       const stored = localStorage.getItem(AUTO_APPROVE_KEY);
       if (stored !== null) autoApproveLearned.checked = stored === "1";

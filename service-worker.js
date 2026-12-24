@@ -1,4 +1,4 @@
-const CACHE_NAME = "iphone-price-web-v58";
+const CACHE_NAME = "iphone-price-web-v59";
 const ASSETS = [
   "./",
   "./index.html",
@@ -14,6 +14,7 @@ const ASSETS = [
   "./ecom-admin.js",
   "./config.js",
   "./auth-gate.js",
+  "./data-client.js",
   "./manifest.webmanifest",
   "./favicon.ico",
   "./icons/icon-192.png",
