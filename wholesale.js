@@ -80,11 +80,10 @@
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
-  function initClient() {
+  async function initClient() {
     if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) throw new Error("請設定 config.js");
-    supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-      auth: { persistSession: false },
-    });
+    await window.requirePriceLogin();
+    supabaseClient = window.createPriceDataClient();
   }
 
   async function fetchAll(table, select) {
@@ -319,7 +318,7 @@
   async function load() {
     $("wsStatus").textContent = "載入中…";
     try {
-      initClient();
+      await initClient();
       const [rows, logs] = await Promise.all([
         fetchAll(
           "wholesale_quotes",

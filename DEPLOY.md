@@ -113,7 +113,8 @@ copy config.example.js config.js
 ---
 
 - Supabase 已執行 `supabase_migration_v7_buy_demand.sql`（徵收熱度表；舊環境至少需 v5）
-- 本機 `config.js` 是正式 Supabase URL / anon key（見下方「config 怎麼用」）
+- 報價表改成登入才能讀：依 [supabase/CUTOVER.md](supabase/CUTOVER.md) 的順序執行 SQL、部署前端，最後才撤銷 anon
+- 本機 `config.js` 是正式 Supabase URL / anon key（見下方「config 怎麼用」）。anon key 仍要給登入用，但報價表不再允許 anon 讀寫
 - Netlify 環境變數已設 `SUPABASE_URL`、`SUPABASE_ANON_KEY`
-- 手機 `run.py` 已更新到最新版並重跑
+- 手機 `run.py` 已更新到最新版並重跑；寫入改用 service role，不要再用 anon key 寫報價表
 - 瀏覽器 Ctrl+F5 或清除站台資料，避免舊 service worker 快取

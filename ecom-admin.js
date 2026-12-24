@@ -1,7 +1,7 @@
 /**
  * 審計後台：Apify 活動日、執行狀態、電商對比手動行情。
  * 只讀寫 Supabase。不呼叫 Apify，頁面上不放 token。
- * iphone_prices 用 anon（既有 RLS）；三張新表用登入後的 access token。
+ * iphone_prices、product_msrp 與三張電商表都用登入後的 access token。
  */
 (function () {
   const STATUS_LABEL = {
@@ -37,7 +37,7 @@
   const ecomMarketMsg = document.getElementById("ecomMarketMsg");
   const ecomMarketList = document.getElementById("ecomMarketList");
 
-  let anonClient = null;
+  let priceClient = null;
   let authClient = null;
   let marketRows = [];
 
@@ -344,14 +344,7 @@
   }
 
   function initClients() {
-    anonClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-        storageKey: "ipw-anon-ecom",
-      },
-    });
+    priceClient = window.createPriceDataClient();
     const options = {
       auth: {
         persistSession: false,
@@ -598,7 +591,7 @@
     const fromDate = shiftDate(parts.date, -2);
     setMsg(ecomMarketMsg, "載入中…", "");
     const [priceRows, msrpRows] = await Promise.all([
-      fetchPaged(() => anonClient
+      fetchPaged(() => priceClient
         .from("iphone_prices")
         .select("category,model_key,model,capacity,color,device_type,quote_date,trade_side,price_stats,top_price")
         .eq("category", category)
@@ -607,7 +600,7 @@
         .lte("quote_date", parts.date)
         .order("model_key")
         .order("quote_date")),
-      fetchPaged(() => anonClient
+      fetchPaged(() => priceClient
         .from("product_msrp")
         .select("category,model_key")
         .eq("category", category)
@@ -799,6 +792,7 @@
         paintBanner("red", "缺少 Supabase 設定", false);
         return;
       }
+      await window.requirePriceLogin();
       initClients();
       bindEvents();
       const parts = taipeiParts();

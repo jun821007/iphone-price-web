@@ -1,5 +1,5 @@
 // 網頁門鎖：沒登入就只看得到登入框。放在 <head>、config.js 之後同步載入，畫面顯示前就先擋住。
-// 只擋網頁畫面，不改資料庫權限，所以手機報價抓取和 Win11 比價照常用 anon key 運作。
+// 資料查詢改帶登入 token；報價表的 RLS 只允許 authenticated 讀寫。手機與 Win11 寫入／讀取改用 service role。
 // Session 存在 localStorage 並自動續期，登入一次之後不會自己登出。
 (function () {
   const LOCK_CLASS = "auth-locked";
@@ -219,7 +219,20 @@
     } catch (_) {}
   }
 
+  let markReady;
+  const readyPromise = new Promise((resolve) => {
+    markReady = resolve;
+  });
+
   async function check() {
+    try {
+      await checkSession();
+    } finally {
+      markReady();
+    }
+  }
+
+  async function checkSession() {
     if (!client) {
       showLoginForm();
       return;
@@ -265,6 +278,9 @@
   }
 
   window.authGate = {
+    whenReady() {
+      return readyPromise;
+    },
     async getAccessToken(refresh = false) {
       if (!client) return null;
       const { data } = refresh ? await client.auth.refreshSession() : await client.auth.getSession();

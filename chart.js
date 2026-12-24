@@ -52,12 +52,10 @@ function ensureConfig() {
   }
 }
 
-function initClient() {
+async function initClient() {
   ensureConfig();
-  // RLS 只開放 anon，資料查詢不能帶登入 session，否則會變成 authenticated 而查不到
-  supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ipw-anon-data" },
-  });
+  await window.requirePriceLogin();
+  supabaseClient = window.createPriceDataClient();
 }
 
 function taipeiToday() {
@@ -647,7 +645,7 @@ applyBtn?.addEventListener("click", () => drawCharts().catch((e) => setStatus(e.
 async function boot() {
   try {
     registerFinancialCharts();
-    initClient();
+    await initClient();
     syncBuyModeUi();
     if (dateEnd) dateEnd.value = taipeiToday();
     syncDateInputsFromPreset();

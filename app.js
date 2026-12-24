@@ -119,12 +119,10 @@ function ensureConfig() {
   }
 }
 
-function initClient() {
+async function initClient() {
   ensureConfig();
-  // RLS 只開放 anon，資料查詢不能帶登入 session，否則會變成 authenticated 而查不到
-  supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ipw-anon-data" },
-  });
+  await window.requirePriceLogin();
+  supabaseClient = window.createPriceDataClient();
 }
 
 function formatPrice(price) {
@@ -2018,7 +2016,7 @@ function startAutoRefresh() {
 
 async function boot() {
   try {
-    initClient();
+    await initClient();
     // 型錄只在點開分類／明細才需要，不要擋首屏
     await Promise.all([loadTaxonomy(), loadAvailableDates()]);
     if (dateSelect.value) await loadRowsForDate(dateSelect.value);

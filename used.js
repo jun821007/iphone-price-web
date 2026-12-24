@@ -64,7 +64,7 @@ let openModelKey = null;
 
 /**
  * admin 模式（URL 帶 ?admin=1）才會被指派，用來切換 excluded。
- * 用的是 anon key，Supabase 需有允許 update excluded 兩個方向的 RLS policy。
+ * 用登入後的 access token；Supabase 需允許 authenticated 更新 excluded。
  */
 window._usedExcludeHandler = null;
 
@@ -81,12 +81,10 @@ function ensureConfig() {
     throw new Error("config.js 還是範例文字");
 }
 
-function initClient() {
+async function initClient() {
   ensureConfig();
-  // RLS 只開放 anon，資料查詢不能帶登入 session，否則會變成 authenticated 而查不到
-  supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ipw-anon-data" },
-  });
+  await window.requirePriceLogin();
+  supabaseClient = window.createPriceDataClient();
 }
 
 function taipeiToday() {
@@ -599,7 +597,7 @@ function installAdminHandlers() {
 
 async function boot() {
   try {
-    initClient();
+    await initClient();
     if (isAdminMode()) {
       installAdminHandlers();
       document.title = "二手行情（Admin）";
